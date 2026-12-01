@@ -201,6 +201,11 @@ untuk email tidak terdaftar.
 (`api-YYYY-MM-DD.log`, `web-YYYY-MM-DD.log`, disimpan 14 hari). `X-Request-Id` diteruskan dari
 Next.js ke Laravel sehingga satu aksi bisa ditelusuri di kedua layanan.
 
+## Kredit
+
+Foto halaman masuk: [Icons8 Team di Unsplash](https://unsplash.com/photos/woman-sitting-while-using-laptop-CrW-TbykPBQ)
+(Unsplash License, bebas dipakai), dikompres ke WebP 93 KB di `frontend/public/images/`.
+
 ## CI/CD
 
 GitHub Actions (`.github/workflows/ci-cd.yml`) + agen deploy pull-based di server:

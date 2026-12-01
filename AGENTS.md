@@ -182,7 +182,8 @@ timeline per adegan (masuk/daftar/lupa sandi) menentukan kapan tiap elemen muncu
 - Skip link di setiap shell; tombol menu ponsel adalah `<button>`; sidebar berlabel seksi
   (Menu, Admin) dengan baris akun di bawah; Turnstile punya tinggi tetap 65 px.
 - Pesan memakai komponen DaisyUI `alert` (status, error form, petunjuk validasi).
-- Tanpa aset raster/brand pihak lain; gambar OG digenerate `app/opengraph-image.tsx`.
+- Foto hanya dari sumber berlisensi bebas (Unsplash License), dikompres ke WebP di
+  `public/images/` dan dicantumkan di README (Kredit). Gambar OG digenerate `app/opengraph-image.tsx`.
 
 ## Gambar
 
