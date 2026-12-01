@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { FrontPageList } from '@/components/FrontPageList';
 import { Wordmark } from '@/components/Wordmark';
 import { editionLine } from '@/lib/format';
 
@@ -18,7 +17,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <aside className="relative flex flex-col overflow-hidden bg-[#0b3f49] px-5 pb-6 pt-5 text-[#eef4f2] sm:px-10 lg:px-14 lg:py-12" aria-label="Tentang Warta">
           <p className="border-b border-white/20 pb-3 font-mono text-[11px] text-white/75 sm:text-xs">{edition}</p>
 
-          <div className="pt-4 lg:pt-12">
+          <div className="pt-4 lg:mt-auto lg:pb-4">
             <Link href="/login" aria-label="Warta, ke halaman masuk" className="rule-hover inline-block focus-visible:outline-[#f7f8f6] focus-visible:outline-offset-4">
               <Wordmark className="text-[3.5rem] sm:text-7xl lg:text-[8.5rem]" />
             </Link>
@@ -26,8 +25,6 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
               Tulis, bagikan, dan kelola tulisan Anda dari satu meja redaksi.
             </p>
           </div>
-
-          <FrontPageList className="mt-auto hidden lg:block" />
 
         </aside>
 
