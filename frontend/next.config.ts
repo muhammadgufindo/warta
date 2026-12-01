@@ -23,8 +23,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   experimental: {
     // Images are compressed in the browser first; this only bounds the worst case.
-    serverActions: { bodySizeLimit: '5mb' },
-    proxyClientMaxBodySize: '6mb',
+    serverActions: { bodySizeLimit: '26mb' },
+    proxyClientMaxBodySize: '28mb',
   },
   async headers() {
     return [

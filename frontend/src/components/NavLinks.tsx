@@ -12,17 +12,15 @@ function closeDrawer() {
 }
 
 // One labelled group of sidebar links. Hiding a link is cosmetic; the API checks permissions.
-export function NavGroup({ label, links }: { label: string; links: NavLink[] }) {
+export function NavGroup({ label, links }: { label?: string; links: NavLink[] }) {
   const pathname = usePathname();
 
   return (
     <div>
-      <p className="px-3 pb-2 text-xs font-semibold text-muted">{label}</p>
+      {label && <p className="px-3 pb-2 text-xs font-semibold text-muted">{label}</p>}
       <ul className="space-y-1">
         {links.map((link) => {
-          const active = link.exact
-            ? pathname === link.href
-            : pathname === link.href || (pathname.startsWith(`${link.href}/`) && pathname !== '/posts/new');
+          const active = link.exact ? pathname === link.href : pathname === link.href || pathname.startsWith(`${link.href}/`);
           return (
             <li key={link.href}>
               <Link

@@ -3,6 +3,7 @@ import { Icon } from './Icon';
 const messages: Record<string, { text: string; tone: 'alert-success' | 'alert-info' | 'alert-warning' }> = {
   created: { text: 'Post berhasil diterbitkan.', tone: 'alert-success' },
   updated: { text: 'Perubahan post berhasil disimpan.', tone: 'alert-success' },
+  'draft-saved': { text: 'Draf tersimpan.', tone: 'alert-info' },
   deleted: { text: 'Post berhasil dihapus.', tone: 'alert-success' },
   registered: { text: 'Akun dibuat. Buka email Anda dan klik tautan verifikasi untuk masuk (cek juga folder spam).', tone: 'alert-success' },
   verified: { text: 'Email terverifikasi. Selamat datang di Warta!', tone: 'alert-success' },

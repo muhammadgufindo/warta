@@ -1,0 +1,27 @@
+meta {
+  name: List my drafts
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{base_url}}/api/posts?drafts=1
+  body: none
+  auth: inherit
+}
+
+params:query {
+  drafts: 1
+}
+
+tests {
+  test("only own drafts", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data.every((post) => post.status === "draft" && post.can.update)).to.equal(true);
+    expect(res.body.data.map((post) => post.id)).to.include(bru.getEnvVar("draft_id"));
+  });
+}
+
+docs {
+  drafts=1 selalu dibatasi ke post milik pengguna yang sedang masuk.
+}

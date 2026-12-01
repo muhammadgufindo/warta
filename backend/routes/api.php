@@ -24,6 +24,7 @@ Route::middleware(['auth:api', 'throttle:api'])->group(function () {
     Route::post('logout', [AuthController::class, 'logout']);
     Route::get('me', [AuthController::class, 'me']);
     Route::get('stats', StatsController::class);
+    Route::get('users', [UserController::class, 'directory']);
 
     Route::get('posts', [PostController::class, 'index']);
     Route::get('posts/{post}', [PostController::class, 'show'])->whereUuid('post');

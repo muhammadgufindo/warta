@@ -23,7 +23,7 @@
 
 	# Images are compressed in the browser and re-encoded by the API; this is the hard cap.
 	request_body {
-		max_size 6MB
+		max_size 30MB
 	}
 
 	encode zstd gzip
@@ -60,6 +60,6 @@
 	# API clients get JSON for an oversized body too, like every other API error.
 	handle_errors 413 {
 		header Content-Type application/json
-		respond `{"message":"Payload too large. Images may be at most 4 MB."}` 413
+		respond `{"message":"Payload too large. Each image may be at most 4 MB."}` 413
 	}
 }

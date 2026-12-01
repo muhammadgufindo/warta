@@ -14,7 +14,7 @@ body:multipart-form {
   _method: PUT
   title: Post dari Bruno (dengan gambar)
   body: Isi baru.
-  image: @file(files/sample.png)
+  images[]: @file(files/sample.png)
 }
 
 tests {
@@ -24,6 +24,7 @@ tests {
 }
 
 docs {
-  PHP tidak mem-parse body multipart pada PUT, jadi pakai POST dengan _method=PUT. Kirim
-  remove_image=1 untuk menghapus gambar.
+  PHP tidak mem-parse body multipart pada PUT, jadi pakai POST dengan _method=PUT. Gambar baru
+  ditambahkan di belakang; kirim remove_images[]=<id> untuk menghapus gambar tertentu (atau
+  remove_image=1 untuk semuanya). Total tetap maks. 6.
 }

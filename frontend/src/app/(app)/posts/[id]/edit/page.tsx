@@ -28,11 +28,11 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
       <PageHeader title="Ubah post" />
 
       {post.can.update ? (
-        <div className="rounded-box border border-base-300 bg-base-100 p-5 sm:p-7">
+        <div className="rounded-box border border-base-300 bg-base-100 px-5 pt-5 sm:px-7 sm:pt-7">
           <PostForm
             action={updatePost.bind(null, post.id)}
-            initial={{ title: post.title, body: post.body ?? '', imageUrl: post.image?.url }}
-            submitLabel="Simpan perubahan"
+            initial={{ title: post.title, body: post.body ?? '', images: post.images, status: post.status }}
+            draftKey={`edit:${post.id}`}
             cancelHref={`/posts/${post.id}`}
           />
         </div>

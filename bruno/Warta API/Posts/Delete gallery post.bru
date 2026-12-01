@@ -1,0 +1,21 @@
+meta {
+  name: Delete gallery post
+  type: http
+  seq: 13
+}
+
+delete {
+  url: {{base_url}}/api/posts/{{gallery_id}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Membersihkan post galeri yang dibuat di atas; semua berkas gambarnya ikut dihapus.
+}

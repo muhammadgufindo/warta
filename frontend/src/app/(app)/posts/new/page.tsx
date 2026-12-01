@@ -15,8 +15,8 @@ export default function NewPostPage() {
         Semua post
       </Link>
       <PageHeader title="Tulis post" />
-      <div className="rounded-box border border-base-300 bg-base-100 p-5 sm:p-7">
-        <PostForm action={createPost} submitLabel="Terbitkan" cancelHref="/posts" />
+      <div className="rounded-box border border-base-300 bg-base-100 px-5 pt-5 sm:px-7 sm:pt-7">
+        <PostForm action={createPost} draftKey="new" cancelHref="/posts" />
       </div>
     </section>
   );

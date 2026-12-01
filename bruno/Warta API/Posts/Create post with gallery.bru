@@ -1,0 +1,39 @@
+meta {
+  name: Create post with gallery
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{base_url}}/api/posts
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  title: Post bergambar dari Bruno
+  body: Isi teks biasa juga diterima.
+  images[]: @file(files/sample.png)
+  images[]: @file(files/sample.png)
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setEnvVar("gallery_id", res.body.data.id);
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+    expect(res.body.data.images).to.have.lengthOf(2);
+    expect(res.body.data.image.url).to.equal(res.body.data.images[0].url);
+    expect(res.body.data.image.url).to.match(/\.webp$/);
+  });
+}
+
+docs {
+  Kirim images[] berulang (maks. 6 per post, gambar pertama jadi sampul). Field lama `image`
+  (satu berkas) tetap diterima. Gambar JPG/PNG/WebP maks. 4 MB, di-encode ulang server menjadi WebP (maks. 1600 px) dan
+  thumbnail 480 px; EXIF dibuang.
+}

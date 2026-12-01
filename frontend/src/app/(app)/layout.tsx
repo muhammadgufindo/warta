@@ -9,9 +9,8 @@ import { getMe } from '@/lib/me';
 const roleLabels: Record<string, string> = { admin: 'Admin', member: 'Member' };
 
 // App shell: light sidebar (brand, labelled groups, account row) and a lilac workspace.
-export default async function AppLayout({ children }: { children: React.ReactNode }) {
+export default async function AppLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
   const user = await getMe();
-  const canReview = user.permissions.includes('users.view');
   const initials = user.name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
 
   return (
@@ -30,14 +29,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </Link>
           </header>
 
-          <main id="main-content" className="flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
-            <div className="mx-auto w-full max-w-6xl">{children}</div>
+          <main id="main-content" className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+            <div className="w-full">{children}</div>
           </main>
+          {modal}
         </div>
 
         <div className="drawer-side z-40">
           <label htmlFor="app-drawer" className="drawer-overlay" aria-hidden="true" />
-          <aside id="app-sidebar" className="flex min-h-full w-72 flex-col border-r border-base-300 bg-base-100 p-4">
+          <aside id="app-sidebar" className="flex min-h-full w-60 flex-col border-r border-base-300 bg-base-100 p-4">
             <div className="flex items-center justify-between px-2 pt-1">
               <Link href="/posts" className="rounded-field" aria-label="Warta, ke semua post">
                 <Wordmark />
@@ -45,17 +45,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <DrawerClose />
             </div>
 
-            <nav aria-label="Menu utama" className="mt-8 space-y-6">
-              <NavGroup
-                label="Menu"
-                links={[
-                  { href: '/posts', label: 'Semua post', icon: 'grid', exact: false },
-                  { href: '/posts/new', label: 'Tulis post', icon: 'pencil', exact: true },
-                ]}
-              />
-              {canReview && (
-                <NavGroup label="Admin" links={[{ href: '/admin/users', label: 'Pengguna', icon: 'user', exact: false }]} />
-              )}
+            <nav aria-label="Menu utama" className="mt-8">
+              <NavGroup links={[{ href: '/posts', label: 'Dashboard', icon: 'grid', exact: false }]} />
             </nav>
 
             <div className="mt-auto flex items-center gap-3 rounded-2xl border border-base-300 p-2.5">

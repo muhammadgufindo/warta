@@ -14,9 +14,11 @@ class PostPolicy
         return $user->hasPermission(Permission::POSTS_VIEW);
     }
 
+    // Drafts are private to their author.
     public function view(SessionUser $user, Post $post): bool
     {
-        return $user->hasPermission(Permission::POSTS_VIEW);
+        return $user->hasPermission(Permission::POSTS_VIEW)
+            && ($post->status !== Post::DRAFT || $post->user_id === $user->id);
     }
 
     public function create(SessionUser $user): bool

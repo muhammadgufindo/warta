@@ -13,6 +13,7 @@ type Props = {
   describedBy?: string;
   labelledBy: string;
   onTextLengthChange?: (length: number) => void;
+  onHtmlChange?: (html: string) => void;
 };
 
 type Command = { cmd: string; icon: IconName; label: string; shortcut?: string };
@@ -44,7 +45,7 @@ function escapeHtml(text: string): string {
  * DaisyUI toolbar. It writes HTML into a hidden field; the API rebuilds that HTML with a strict
  * allowlist, so the editor only has to produce sensible markup, not safe markup.
  */
-export function RichTextEditor({ id, name, initialHtml = '', placeholder, maxText, invalid, describedBy, labelledBy, onTextLengthChange }: Props) {
+export function RichTextEditor({ id, name, initialHtml = '', placeholder, maxText, invalid, describedBy, labelledBy, onTextLengthChange, onHtmlChange }: Props) {
   const editor = useRef<HTMLDivElement>(null);
   const linkDialog = useRef<HTMLDialogElement>(null);
   const savedRange = useRef<Range | null>(null);
@@ -55,19 +56,29 @@ export function RichTextEditor({ id, name, initialHtml = '', placeholder, maxTex
   const [linkUrl, setLinkUrl] = useState('');
   const [linkError, setLinkError] = useState<string | null>(null);
 
+  const reported = useRef(initialHtml);
+
   const sync = useCallback(() => {
     const element = editor.current;
     if (!element) return;
-    const length = (element.innerText ?? '').replace(/\s+/g, ' ').trim().length;
+    // innerText is empty while the editor is hidden, e.g. inside a modal that is still opening.
+    const text = element.checkVisibility({ visibilityProperty: true }) ? element.innerText : element.textContent;
+    const length = (text ?? '').replace(/\s+/g, ' ').trim().length;
     setHtml(element.innerHTML);
     setTextLength(length);
     onTextLengthChange?.(length);
-  }, [onTextLengthChange]);
+    // Only real changes, so mounting or blurring the editor does not count as an edit.
+    if (element.innerHTML !== reported.current) {
+      reported.current = element.innerHTML;
+      onHtmlChange?.(element.innerHTML);
+    }
+  }, [onTextLengthChange, onHtmlChange]);
 
   // Set the initial content once; React must not own the editable DOM after that.
   useEffect(() => {
     if (editor.current) {
       editor.current.innerHTML = initialHtml;
+      reported.current = editor.current.innerHTML;
       document.execCommand('defaultParagraphSeparator', false, 'p');
       sync();
     }

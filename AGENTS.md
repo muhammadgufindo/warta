@@ -50,7 +50,7 @@ harus punya alasan konkret.
 ├── frontend/                    Next.js 16, App Router, Bun
 │   └── src/
 │       ├── app/(auth)           login, register (split screen)
-│       ├── app/(app)            shell (drawer), posts, admin/users
+│       ├── app/(app)            shell (drawer), dashboard /posts (tab Post & Pengguna), detail, form
 │       ├── app/logs             log publik (read-only)
 │       ├── app/verify-email     tautan verifikasi email
 │       ├── components/          komponen kecil yang dipakai ulang
@@ -160,6 +160,12 @@ Jangan menambah folder atau layer tanpa kebutuhan nyata.
   bawah field, dengan `aria-invalid`/`aria-describedby`.
 - Gambar dikompres di browser (`lib/image.ts`: maks. 1600 px, WebP/JPEG) sebelum dikirim.
 - Semua UI data punya loading, empty, error, success. Hapus wajib konfirmasi `modal`.
+- Tulis/ubah post memakai intercepting route (`app/(app)/@modal/(.)posts/...`) sehingga tampil
+  sebagai modal; link pembukanya memakai `scroll={false}`. `@modal/[...catchAll]` mengembalikan
+  `null` agar modal tertutup setelah redirect. Halaman penuh tetap ada untuk akses langsung.
+- `PostForm` menyimpan judul + isi ke `localStorage` (`warta:draft:<new|edit:id>`), menawarkan
+  pemulihan, dan membersihkannya saat submit (disimpan lagi bila submit gagal). Gambar tidak
+  disimpan lokal. Tombol submit `name=status` membedakan `draft` dan `published`.
 - Isi post (`body`) adalah HTML yang dibangun ulang server dengan allowlist (`PostBody`); hanya
   itu yang boleh dirender dengan `dangerouslySetInnerHTML`. Selain itu dilarang.
 - Responsive mulai 360 px, keyboard-friendly, light mode saja.
@@ -179,8 +185,10 @@ timeline per adegan (masuk/daftar/lupa sandi) menentukan kapan tiap elemen muncu
 - Input bergaya filled (lilac, tanpa garis) yang menjadi putih dengan cincin primary saat fokus.
 - Interaksi terlihat: tombol primary menggelap + naik 1 px, link bergaris bawah yang menebal,
   baris daftar ter-highlight. Gerak halus `animate-rise` dimatikan saat reduced motion.
-- Skip link di setiap shell; tombol menu ponsel adalah `<button>`; sidebar berlabel seksi
-  (Menu, Admin) dengan baris akun di bawah; Turnstile punya tinggi tetap 65 px.
+- Skip link di setiap shell; tombol menu ponsel adalah `<button>`; sidebar ramping dengan satu
+  menu (Dashboard) dan baris akun di bawah; konten selebar layar; Turnstile tinggi tetap 65 px.
+- Daftar data memakai DaisyUI `table` dengan `ListToolbar` (cari + filter di URL, server-side),
+  menu aksi per baris (`dropdown`), dan dialog hapus di luar dropdown.
 - Pesan memakai komponen DaisyUI `alert` (status, error form, petunjuk validasi).
 - Foto hanya dari sumber berlisensi bebas (Unsplash License), dikompres ke WebP di
   `public/images/` dan dicantumkan di README (Kredit). Gambar OG digenerate `app/opengraph-image.tsx`.
@@ -191,7 +199,16 @@ timeline per adegan (masuk/daftar/lupa sandi) menentukan kapan tiap elemen muncu
   decode). SVG ditolak.
 - Server re-encode dengan GD → `<uuid>.webp` (maks. 1600 px) + `<uuid>-thumb.webp` (480 px);
   EXIF dan payload tersisip terbuang. File lama dihapus saat diganti/dihapus.
-- Caddy hanya melayani `/media/posts/<uuid>(-thumb).webp`; body maks. 6 MB (413 JSON).
+- Maks. 6 gambar per post (`Post::MAX_IMAGES`), tabel `post_images` (id = nama file, `position`);
+  `posts.image_path` menyimpan sampul (gambar pertama) agar daftar tetap satu query.
+- Caddy hanya melayani `/media/posts/<uuid>(-thumb).webp`; body maks. 30 MB (413 JSON); PHP
+  `upload_max_filesize` 5 MB per file.
+
+## Draf
+
+- `posts.status` = `published` | `draft`. Draf boleh tanpa isi, hanya terlihat oleh penulisnya
+  (selain penulis: 404, termasuk admin), tidak dihitung di statistik umum, dan tidak masuk cache
+  daftar umum. `drafts=1` selalu dibatasi ke `author_id` pengguna saat ini.
 
 ## Log
 

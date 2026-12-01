@@ -22,7 +22,10 @@ class PostResource extends JsonResource
             'excerpt' => $this->whenHas('excerpt'),
             // Sanitized HTML (see App\Support\PostBody); safe to render as markup.
             'body' => $this->whenHas('body'),
+            'status' => $this->status,
+            // The cover (first image), present in lists; the full gallery only on single posts.
             'image' => PostImage::urls($this->image_path),
+            'images' => $this->whenHas('images', fn (array $ids) => array_map(fn (string $id) => ['id' => $id, ...PostImage::urls($id)], $ids)),
             'author' => [
                 'id' => $this->user_id,
                 'name' => $this->author_name,

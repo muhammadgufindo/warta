@@ -23,9 +23,10 @@ def req(method, path, body=None, token=None, files=None, headers=None, raw=False
     if files is not None:
         boundary = "----warta" + uuid.uuid4().hex
         parts = []
-        for k, v in (body or {}).items():
+        # Lists of pairs allow repeated fields such as images[].
+        for k, v in (body.items() if isinstance(body, dict) else body or []):
             parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
-        for k, (name, content, ctype) in files.items():
+        for k, (name, content, ctype) in (files.items() if isinstance(files, dict) else files):
             parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"; filename="{name}"\r\nContent-Type: {ctype}\r\n\r\n'.encode() + content + b"\r\n")
         parts.append(f"--{boundary}--\r\n".encode())
         data = b"".join(parts)
@@ -152,10 +153,25 @@ check("body with no readable text -> 422", s == 422 and "body" in j.get("errors"
 s, j = req("GET", "/api/posts", token=tester)
 first = j["data"][0]
 check("list excerpt is plain text", first["id"] == rich_id and "<" not in first["excerpt"] and "Judul" in first["excerpt"], first.get("excerpt"))
+s, j = req("GET", "/api/posts?q=Rich", token=tester)
+check("search filter finds the rich-text post", s == 200 and j["meta"]["total"] == 1 and j["data"][0]["id"] == rich_id, j.get("meta"))
+s, j = req("GET", "/api/posts?q=%25", token=tester)
+check("search treats % literally", s == 200 and j["meta"]["total"] == 0, j.get("meta"))
+s, j = req("GET", "/api/posts?mine=1", token=tester)
+check("mine=1 lists only own posts", s == 200 and j["meta"]["total"] >= 2 and all(p["can"]["update"] for p in j["data"]), j.get("meta"))
+s, j = req("GET", "/api/posts?has_image=0&sort=title", token=tester)
+titles = [p["title"] for p in j.get("data", [])]
+check("has_image=0 and sort=title", s == 200 and all(p["image"] is None for p in j["data"]) and titles == sorted(titles, key=str.lower), titles)
+s, j = req("GET", "/api/posts?sort=bad", token=tester); check("invalid sort -> 422", s == 422, s)
+s, j = req("GET", "/api/users?q=Demo", token=tester)
+check("user directory for members, without emails", s == 200 and j["meta"]["total"] >= 1 and all("email" not in u for u in j["data"]), j)
+s, j = req("GET", "/api/admin/users?q=demo%40", token=admin)
+check("admin search by email", s == 200 and j["meta"]["total"] == 1 and j["data"][0]["email"].startswith("demo@"), j.get("meta"))
+
 s, j = req("GET", "/api/stats", token=admin)
-check("stats for admin include user count", s == 200 and j["data"]["posts_total"] >= 14 and (j["data"]["users_total"] or 0) >= 3, j)
+check("stats include totals and 14 daily buckets", s == 200 and j["data"]["posts_total"] >= 14 and j["data"]["users_total"] >= 3 and len(j["data"]["posts_daily"]) == 14 and sum(d["count"] for d in j["data"]["posts_daily"]) >= 2, j)
 s, j = req("GET", "/api/stats", token=tester)
-check("stats for member hide user count", s == 200 and j["data"]["users_total"] is None and j["data"]["my_posts"] >= 2, j)
+check("stats for a member", s == 200 and j["data"]["my_posts"] >= 2, j)
 req("DELETE", f"/api/posts/{rich_id}", token=tester)
 
 s, j = req("PUT", f"/api/posts/{post_id}", {"title": "Hijack", "body": "x"}, token=demo); check("other user update -> 403", s == 403, (s, j))
@@ -166,7 +182,13 @@ s, j = req("PUT", f"/api/posts/{post_id}", {"title": "Judul baru", "body": "Isi 
 s, j = req("GET", "/api/posts", token=demo); check("cache invalidated after write (13 total)", j["meta"]["total"] == 13 and j["data"][0]["id"] == post_id, j.get("meta"))
 
 s, j = req("POST", "/api/posts", {"title": "Besar", "body": "x"}, token=tester, files={"image": ("big.png", png(2400, 1600), "image/png")})
-check("body over 6 MB -> 413 JSON", s == 413 and "message" in j, (s, j))
+check("image over the 4 MB limit -> 422", s == 422 and "image" in j.get("errors", {}), (s, j))
+# curl, because Caddy answers before the upload ends and urllib then fails with a broken pipe.
+with open("/tmp/warta-huge.bin", "wb") as f: f.write(os.urandom(31 * 1024 * 1024))
+out = subprocess.run(["curl", "-s", "-w", "\\n%{http_code}", "-H", "Accept: application/json", "-H", "Authorization: Bearer " + tester,
+                      "-F", "title=Besar", "-F", "body=x", "-F", "images[]=@/tmp/warta-huge.bin;type=image/png", BASE + "/api/posts"], capture_output=True, text=True).stdout
+os.remove("/tmp/warta-huge.bin")
+check("request body over 30 MB -> 413 JSON", out.endswith("413") and '"message"' in out, out[-200:])
 image = png(1400, 850)
 print(f"... test image {len(image)//1024} KB", flush=True)
 s, j = req("POST", "/api/posts", {"title": "Dengan gambar", "body": "Ada gambar"}, token=tester, files={"image": ("foto.png", image, "image/png")})
@@ -184,6 +206,48 @@ check("svg upload -> 422", s == 422, (s, j))
 s, j = req("POST", f"/api/posts/{img_post}", {"_method": "PUT", "title": "Tanpa gambar", "body": "x", "remove_image": "1"}, token=tester, files={})
 check("multipart update remove_image -> image null", s == 200 and j["data"]["image"] is None, (s, j))
 s, _, _ = req("GET", img.get("url", "/x"), raw=True); check("old image file deleted", s == 404, s)
+# Gallery: several images per post, the first is the cover.
+shots = [png(640 + i * 40, 420) for i in range(3)]
+s, j = req("POST", "/api/posts", {"title": "Galeri", "body": "Tiga gambar"}, token=tester, files=[("images[]", (f"g{i}.png", b, "image/png")) for i, b in enumerate(shots)])
+gal = j.get("data", {})
+gal_ids = [i["id"] for i in gal.get("images", [])]
+check("create with 3 images -> 201, cover = first", s == 201 and len(gal_ids) == 3 and gal["image"]["url"] == gal["images"][0]["url"], (s, j))
+check("gallery rows ordered 0..2", sql(f"select group_concat(position order by position) from post_images where post_id='{gal.get('id')}'").strip() == "0,1,2")
+s, j = req("GET", f"/api/posts/{gal.get('id')}", token=demo)
+check("detail returns all images in order", s == 200 and [i["id"] for i in j["data"].get("images", [])] == gal_ids, j)
+s, j = req("POST", f"/api/posts/{gal.get('id')}", [("_method", "PUT"), ("title", "Galeri"), ("body", "Tiga gambar"), ("remove_images[]", gal_ids[0])], token=tester, files=[("images[]", ("baru.png", png(500, 300), "image/png"))])
+new_ids = [i["id"] for i in j.get("data", {}).get("images", [])]
+check("update removes one, appends one, cover moves", s == 200 and new_ids[:2] == gal_ids[1:] and len(new_ids) == 3 and new_ids[2] not in gal_ids and j["data"]["image"]["url"] == j["data"]["images"][0]["url"], (s, j))
+s, _, _ = req("GET", gal["images"][0]["url"], raw=True); check("removed gallery file deleted", s == 404, s)
+s, j = req("POST", f"/api/posts/{gal.get('id')}", {"_method": "PUT", "title": "Galeri", "body": "x"}, token=tester, files=[("images[]", (f"m{i}.png", png(80, 60), "image/png")) for i in range(4)])
+check("more than 6 images in total -> 422", s == 422 and "images" in j.get("errors", {}), (s, j))
+s, j = req("POST", "/api/posts", {"title": "Tujuh", "body": "x"}, token=tester, files=[("images[]", (f"s{i}.png", png(80, 60), "image/png")) for i in range(7)])
+check("7 images on create -> 422", s == 422 and "images" in j.get("errors", {}), (s, j))
+s, j = req("POST", f"/api/posts/{gal.get('id')}", [("_method", "PUT"), ("title", "x"), ("body", "x"), ("remove_images[]", "bukan-uuid")], token=tester, files=[])
+check("invalid remove_images id -> 422", s == 422, (s, j))
+gal_urls = [i["url"] for i in req("GET", f"/api/posts/{gal.get('id')}", token=tester)[1]["data"]["images"]]
+s, j = req("DELETE", f"/api/posts/{gal.get('id')}", token=tester)
+check("delete gallery post -> files gone", s == 200 and all(req("GET", u, raw=True)[0] == 404 for u in gal_urls), s)
+
+# Drafts: private to the author, may be empty, published later.
+total_before = req("GET", "/api/posts", token=demo)[1]["meta"]["total"]
+s, j = req("POST", "/api/posts", {"title": "Draf rahasia", "body": "", "status": "draft"}, token=tester)
+draft_id = j.get("data", {}).get("id")
+check("draft with empty body -> 201 status draft", s == 201 and j["data"]["status"] == "draft", (s, j))
+s, j = req("POST", "/api/posts", {"title": "x", "body": "x", "status": "arsip"}, token=tester); check("unknown status -> 422", s == 422 and "status" in j.get("errors", {}), (s, j))
+s, j = req("GET", f"/api/posts/{draft_id}", token=demo); check("others cannot see a draft -> 404", s == 404, s)
+s, j = req("GET", f"/api/posts/{draft_id}", token=admin); check("admin cannot see a draft either -> 404", s == 404, s)
+s, j = req("GET", f"/api/posts/{draft_id}", token=tester); check("author sees own draft", s == 200 and j["data"]["status"] == "draft", (s, j))
+s, j = req("PUT", f"/api/posts/{draft_id}", {"title": "Hijack", "body": "x"}, token=demo); check("others cannot edit a draft -> 403/404", s in (403, 404), s)
+s, j = req("GET", "/api/posts", token=demo); check("draft not in the public list", j["meta"]["total"] == total_before and all(p["id"] != draft_id for p in j["data"]), j.get("meta"))
+s, j = req("GET", "/api/posts?drafts=1", token=tester); check("drafts=1 lists own drafts", s == 200 and [p["id"] for p in j["data"]] == [draft_id], j)
+s, j = req("GET", "/api/posts?drafts=1", token=demo); check("drafts=1 never shows others' drafts", s == 200 and all(p["id"] != draft_id for p in j["data"]), j.get("meta"))
+s, j = req("GET", "/api/stats", token=tester); check("stats count my drafts", s == 200 and j["data"]["my_drafts"] == 1, j)
+s, j = req("PUT", f"/api/posts/{draft_id}", {"title": "Draf rahasia", "body": "", "status": "published"}, token=tester); check("publishing an empty draft -> 422 body", s == 422 and "body" in j.get("errors", {}), (s, j))
+s, j = req("PUT", f"/api/posts/{draft_id}", {"title": "Kini terbit", "body": "Sudah siap", "status": "published"}, token=tester); check("publish draft -> 200 published", s == 200 and j["data"]["status"] == "published", (s, j))
+s, j = req("GET", f"/api/posts/{draft_id}", token=demo); check("published draft visible to others", s == 200, s)
+req("DELETE", f"/api/posts/{draft_id}", token=tester)
+
 s, body, _ = req("GET", "/media/posts/..%2f..%2fetc%2fpasswd", raw=True); check("media path traversal blocked", s in (400, 404) and b"root:" not in body, s)
 
 # Laravel uses prepared statements, which the general log records as Prepare/Execute.

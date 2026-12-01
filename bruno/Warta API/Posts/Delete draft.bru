@@ -1,0 +1,17 @@
+meta {
+  name: Delete draft
+  type: http
+  seq: 16
+}
+
+delete {
+  url: {{base_url}}/api/posts/{{draft_id}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}

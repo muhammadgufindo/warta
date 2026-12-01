@@ -1,0 +1,38 @@
+meta {
+  name: Create draft
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{base_url}}/api/posts
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "title": "Draf dari Bruno",
+    "body": "",
+    "status": "draft"
+  }
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setEnvVar("draft_id", res.body.data.id);
+  }
+}
+
+tests {
+  test("status 201, draft", function () {
+    expect(res.status).to.equal(201);
+    expect(res.body.data.status).to.equal("draft");
+  });
+}
+
+docs {
+  status: published (bawaan) atau draft. Draf boleh tanpa isi, tidak muncul di daftar umum,
+  dan hanya bisa dilihat penulisnya (pengguna lain mendapat 404). Terbitkan dengan PUT
+  status=published; saat itu isi wajib ada.
+}

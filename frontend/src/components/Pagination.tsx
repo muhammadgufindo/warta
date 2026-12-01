@@ -16,8 +16,11 @@ function pages(current: number, last: number): (number | 'gap')[] {
 }
 
 export function Pagination({ meta, basePath = '/posts', query = '' }: { meta: PaginationMeta; basePath?: string; query?: string }) {
-  if (meta.last_page <= 1) {
+  if (meta.total === 0) {
     return null;
+  }
+  if (meta.last_page <= 1) {
+    return <p className="text-sm text-muted">Menampilkan {meta.from}–{meta.to} dari {meta.total}</p>;
   }
   const href = (page: number) => `${basePath}?${query ? `${query}&` : ''}page=${page}`;
   const current = meta.current_page;

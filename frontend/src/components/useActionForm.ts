@@ -18,7 +18,8 @@ export function useActionForm(action: Action, prepare?: (formData: FormData) => 
     if (pending) {
       return;
     }
-    const formData = new FormData(event.currentTarget);
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    const formData = new FormData(event.currentTarget, submitter instanceof HTMLButtonElement ? submitter : null);
     prepare?.(formData);
     startTransition(() => formAction(formData));
   }

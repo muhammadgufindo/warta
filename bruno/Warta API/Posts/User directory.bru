@@ -1,0 +1,28 @@
+meta {
+  name: User directory
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{base_url}}/api/users?q=&page=1
+  body: none
+  auth: inherit
+}
+
+params:query {
+  q:
+  page: 1
+}
+
+tests {
+  test("status 200 tanpa email", function () {
+    expect(res.status).to.equal(200);
+    res.body.data.forEach((user) => expect(user).to.not.have.property("email"));
+  });
+}
+
+docs {
+  Daftar pengguna terverifikasi untuk semua user yang masuk: nama, role, jumlah post, tanggal
+  bergabung. Email tidak pernah ditampilkan di sini; admin melihat email lewat /api/admin/users.
+}

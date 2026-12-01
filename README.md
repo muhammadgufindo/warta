@@ -26,13 +26,25 @@ Demo: https://warta.anaverse.biz.id · Log publik: https://warta.anaverse.biz.id
 
 - **Auth (token-based)**: `POST /api/register`, `POST /api/login` (mengembalikan token),
   `POST /api/logout`.
-- **Post CRUD** (semua butuh login): `GET /api/posts` (10 per halaman, server-side),
+- **Dashboard**: ringkasan (total post dengan grafik 14 hari, post saya, pengguna) dan data
+  table bertab Post/Pengguna dengan pencarian, filter, urutan, dan menu aksi per baris.
+- **Post CRUD** (semua butuh login): `GET /api/posts` (10 per halaman, server-side; filter opsional
+  `q`, `mine`, `drafts`, `has_image`, `sort`),
   `GET /api/posts/{id}`, `POST /api/posts`, `PUT /api/posts/{id}`, `DELETE /api/posts/{id}`.
   User hanya dapat mengubah dan menghapus post miliknya sendiri.
-- **Gambar post**: dikompres di browser (maks. 1600 px → WebP), lalu di-encode ulang oleh server
+- **Gambar post**: hingga 6 per post (gambar pertama jadi sampul), pilih lewat klik atau tarik ke
+  area unggah. Dikompres di browser (maks. 1600 px → WebP), lalu di-encode ulang oleh server
   menjadi WebP + thumbnail 480 px. Contoh nyata: PNG 13,2 MB → 458 KB.
-- **Akun baru**: daftar → klik tautan verifikasi di email → langsung masuk. Admin dapat melihat dan
-  menghapus pengguna (beserta post-nya) di halaman **Pengguna**.
+- **Draf**: `status=draft` menyimpan post tanpa menerbitkannya (isi boleh kosong). Draf hanya
+  terlihat oleh penulisnya (pengguna lain, termasuk admin, mendapat `404`) dan tidak masuk daftar
+  umum; `GET /api/posts?drafts=1` menampilkan draf milik sendiri.
+- **Form tulis/ubah** terbuka sebagai modal di atas dashboard (intercepting route Next.js; URL
+  yang sama dibuka langsung tetap menjadi halaman penuh). Judul dan isi tersimpan otomatis ke
+  `localStorage` saat mengetik dan ditawarkan untuk dipulihkan saat form dibuka lagi. Hapus selalu
+  lewat dialog konfirmasi.
+- **Akun baru**: daftar → klik tautan verifikasi di email → langsung masuk. Semua user bisa melihat
+  direktori pengguna (`GET /api/users`, tanpa email); admin juga melihat email/status dan bisa
+  menghapus pengguna beserta post-nya.
 - **Editor teks kaya** buatan sendiri (tanpa TinyMCE/library): judul, tebal, miring, garis bawah,
   coret, daftar, kutipan, kode, tautan, undo/redo. Server membangun ulang HTML dengan allowlist
   ketat (`App\Support\PostBody`, DOM bawaan PHP): tag/atribut lain dan tautan non-http(s) dibuang.
@@ -114,7 +126,9 @@ curl -s "localhost:8080/api/posts?page=1" -H "Authorization: Bearer $TOKEN"
 curl -s -X POST localhost:8080/api/posts -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' -d '{"title":"Halo","body":"Isi post"}'
 curl -s -X POST localhost:8080/api/posts -H "Authorization: Bearer $TOKEN" \
-  -F title=Bergambar -F body=Isi -F image=@foto.jpg
+  -F title=Bergambar -F body=Isi -F 'images[]=@foto1.jpg' -F 'images[]=@foto2.jpg'
+curl -s -X POST localhost:8080/api/posts -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"title":"Belum selesai","body":"","status":"draft"}'
 curl -s -X PUT localhost:8080/api/posts/<uuid> -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' -d '{"title":"Diubah","body":"Isi baru"}'
 curl -s -X DELETE localhost:8080/api/posts/<uuid> -H "Authorization: Bearer $TOKEN"
@@ -127,7 +141,7 @@ lengkap dengan contoh 401/404/422 dan test otomatis. Buka folder itu di aplikasi
 environment `local`, isi `password` dan `admin_password` (variabel rahasia, tidak ikut ter-commit),
 lalu jalankan "Auth / Login": token tersimpan otomatis dan dipakai request lain.
 
-Jalankan semuanya dari terminal (27 request, semua lulus terhadap `docker compose`):
+Jalankan semuanya dari terminal (33 request, semua lulus terhadap `docker compose`):
 
 ```bash
 cd "bruno/Warta API"
@@ -138,8 +152,10 @@ npx @usebruno/cli run --env local --env-var password=<DEMO_PASSWORD> --env-var a
 atau `reset_token`. Di environment `production`, login lewat API membutuhkan Cloudflare Turnstile;
 masuk lewat browser lalu salin cookie `warta_token` ke variabel `token`.
 
-Mengganti gambar lewat multipart memakai `POST /api/posts/{id}` dengan field `_method=PUT`,
+Mengubah gambar lewat multipart memakai `POST /api/posts/{id}` dengan field `_method=PUT`,
 karena PHP tidak mem-parse body multipart pada request PUT. Untuk JSON, `PUT` biasa tetap dipakai.
+Gambar baru (`images[]`) ditambahkan di belakang; `remove_images[]=<id>` menghapus gambar
+tertentu; total tetap maks. 6.
 
 Turnstile hanya aktif bila `TURNSTILE_SECRET_KEY` diisi; biarkan kosong untuk menguji API lewat
 curl atau Postman.

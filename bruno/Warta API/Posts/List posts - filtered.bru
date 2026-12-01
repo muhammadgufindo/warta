@@ -1,0 +1,32 @@
+meta {
+  name: List posts - filtered
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{base_url}}/api/posts?q=redis&mine=0&has_image=0&sort=title&page=1
+  body: none
+  auth: inherit
+}
+
+params:query {
+  q: redis
+  mine: 0
+  has_image: 0
+  sort: title
+  page: 1
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.meta.per_page).to.equal(10);
+  });
+}
+
+docs {
+  Filter server-side: q (judul atau cuplikan, maks. 100 karakter), mine=1 (hanya post milik
+  sendiri), has_image=1|0, sort=newest|oldest|title. Daftar tanpa filter dilayani dari cache
+  Redis; daftar berfilter langsung ke database (tetap 2 query).
+}

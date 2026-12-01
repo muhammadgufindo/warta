@@ -117,32 +117,39 @@ export async function logout(): Promise<void> {
   redirect('/login?status=logged-out');
 }
 
+const MAX_IMAGES = 6;
+
 /**
  * Builds the multipart body for Laravel. Only known fields are forwarded.
  */
-function postBody(formData: FormData): { body: FormData; values: Record<string, string>; error?: FormState } {
+function postBody(formData: FormData): { body: FormData; values: Record<string, string>; status: string; error?: FormState } {
   const values = { title: text(formData, 'title'), body: text(formData, 'body') };
+  const status = text(formData, 'status') === 'draft' ? 'draft' : 'published';
   const body = new FormData();
   body.set('title', values.title);
   body.set('body', values.body);
+  body.set('status', status);
 
-  const image = formData.get('image');
-  if (image instanceof File && image.size > 0) {
+  const images = formData.getAll('images').filter((file): file is File => file instanceof File && file.size > 0);
+  if (images.length > MAX_IMAGES) {
+    return { body, values, status, error: { message: 'Data yang dikirim tidak valid.', errors: { images: [`Maksimal ${MAX_IMAGES} gambar per post.`] }, values } };
+  }
+  for (const image of images) {
     if (image.size > MAX_IMAGE_BYTES) {
-      return { body, values, error: { message: 'Data yang dikirim tidak valid.', errors: { image: ['Gambar maksimal 4 MB.'] }, values } };
+      return { body, values, status, error: { message: 'Data yang dikirim tidak valid.', errors: { images: ['Setiap gambar maksimal 4 MB.'] }, values } };
     }
-    body.set('image', image, image.name);
+    body.append('images[]', image, image.name);
   }
 
-  if (text(formData, 'remove_image') === '1') {
-    body.set('remove_image', '1');
+  for (const id of formData.getAll('remove_images')) {
+    if (typeof id === 'string' && id) body.append('remove_images[]', id);
   }
 
-  return { body, values };
+  return { body, values, status };
 }
 
 export async function createPost(_: FormState, formData: FormData): Promise<FormState> {
-  const { body, values, error } = postBody(formData);
+  const { body, values, status, error } = postBody(formData);
   if (error) {
     return error;
   }
@@ -153,11 +160,11 @@ export async function createPost(_: FormState, formData: FormData): Promise<Form
   }
 
   revalidatePath('/posts');
-  redirect(`/posts/${result.body.data.id}?status=created`);
+  redirect(`/posts/${result.body.data.id}?status=${status === 'draft' ? 'draft-saved' : 'created'}`);
 }
 
 export async function updatePost(id: string, _: FormState, formData: FormData): Promise<FormState> {
-  const { body, values, error } = postBody(formData);
+  const { body, values, status, error } = postBody(formData);
   if (error) {
     return error;
   }
@@ -171,7 +178,7 @@ export async function updatePost(id: string, _: FormState, formData: FormData): 
   }
 
   revalidatePath('/posts');
-  redirect(`/posts/${id}?status=updated`);
+  redirect(`/posts/${id}?status=${status === 'draft' ? 'draft-saved' : 'updated'}`);
 }
 
 export async function deletePost(id: string, _state: FormState, _formData: FormData): Promise<FormState> {

@@ -18,7 +18,9 @@ export type Post = {
   title: string;
   excerpt?: string;
   body?: string;
+  status: 'published' | 'draft';
   image: { url: string; thumb_url: string } | null;
+  images?: { id: string; url: string; thumb_url: string }[];
   author: { id: string; name: string };
   created_at: string;
   updated_at: string;
@@ -37,7 +39,10 @@ export type PaginationMeta = {
 export type Stats = {
   posts_total: number;
   my_posts: number;
-  users_total: number | null;
+  my_drafts: number;
+  posts_with_image: number;
+  users_total: number;
+  posts_daily: { date: string; count: number }[];
 };
 
 export type FieldErrors = Record<string, string[]>;
@@ -53,6 +58,14 @@ export type FormState = {
 };
 
 export type UserStatus = 'unverified' | 'active';
+
+export type DirectoryUser = {
+  id: string;
+  name: string;
+  role: string;
+  posts_count: number;
+  created_at: string;
+};
 
 export type AdminUser = {
   id: string;

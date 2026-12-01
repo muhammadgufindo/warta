@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Permission;
-use App\Models\Post;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\PostCache;
@@ -16,18 +15,63 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
-// Admin view of registered accounts: list and delete.
+// Registered accounts: a public directory for every signed-in user, plus the admin view (email,
+// status) and deletion.
 class UserController extends Controller
 {
+    // Directory for any signed-in user: names, roles, post counts, and join dates; never emails.
+    public function directory(Request $request): JsonResponse
+    {
+        Gate::authorize('permission', Permission::POSTS_VIEW);
+
+        $validated = $request->validate([
+            'page' => ['sometimes', 'integer', 'min:1', 'max:100000'],
+            'q' => ['sometimes', 'nullable', 'string', 'max:100'],
+        ]);
+        $page = (int) ($validated['page'] ?? 1);
+        $search = trim((string) ($validated['q'] ?? ''));
+
+        // Two queries: the count and the page (role joined, post count as a subquery).
+        $users = User::query()
+            ->join('roles', 'roles.id', '=', 'users.role_id')
+            ->select(['users.id', 'users.name', 'users.created_at', 'roles.code as role'])
+            ->whereNotNull('users.email_verified_at')
+            ->when($search !== '', fn ($query) => $query->where('users.name', 'like', '%'.addcslashes($search, '%_\\').'%'))
+            ->withCount('posts')
+            ->orderByDesc('users.created_at')
+            ->orderByDesc('users.id')
+            ->paginate((int) config('warta.posts_per_page'), page: $page);
+
+        return response()->json([
+            'data' => array_map(fn (User $user) => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'role' => $user->role,
+                'posts_count' => $user->posts_count,
+                'created_at' => $user->created_at?->toIso8601String(),
+            ], $users->items()),
+            'meta' => [
+                'current_page' => $users->currentPage(),
+                'last_page' => $users->lastPage(),
+                'per_page' => $users->perPage(),
+                'total' => $users->total(),
+                'from' => $users->firstItem(),
+                'to' => $users->lastItem(),
+            ],
+        ]);
+    }
+
     public function index(Request $request): JsonResponse
     {
         Gate::authorize('permission', Permission::USERS_VIEW);
 
         $validated = $request->validate([
             'status' => ['sometimes', 'string', 'in:all,unverified,active'],
+            'q' => ['sometimes', 'nullable', 'string', 'max:100'],
             'page' => ['sometimes', 'integer', 'min:1', 'max:100000'],
         ]);
         $status = $validated['status'] ?? 'all';
+        $search = trim((string) ($validated['q'] ?? ''));
 
         // One query for the page (role joined, post count as a subquery) plus the count query.
         $query = User::query()
@@ -36,6 +80,11 @@ class UserController extends Controller
             ->withCount('posts')
             ->orderByDesc('users.created_at')
             ->orderByDesc('users.id');
+
+        if ($search !== '') {
+            $like = '%'.addcslashes($search, '%_\\').'%';
+            $query->where(fn ($where) => $where->where('users.name', 'like', $like)->orWhere('users.email', 'like', $like));
+        }
 
         match ($status) {
             User::STATUS_UNVERIFIED => $query->whereNull('users.email_verified_at'),
@@ -89,7 +138,8 @@ class UserController extends Controller
 
         // Posts are removed by the foreign key cascade; their image files are removed here.
         $images = DB::transaction(function () use ($model) {
-            $images = Post::query()->where('user_id', $model->id)->whereNotNull('image_path')->pluck('image_path')->all();
+            $images = DB::table('post_images')->join('posts', 'posts.id', '=', 'post_images.post_id')
+                ->where('posts.user_id', $model->id)->pluck('post_images.id')->all();
             User::query()->whereKey($model->id)->delete();
 
             return $images;

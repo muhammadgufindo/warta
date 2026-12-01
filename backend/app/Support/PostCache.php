@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
@@ -21,23 +22,49 @@ final class PostCache
 {
     private const VERSION_KEY = 'posts:ver';
 
-    public static function page(int $page): LengthAwarePaginator
+    /**
+     * One page of the list. The default list (no filters) is cached; filtered lists depend on the
+     * search and the viewer, so they go to the database (still two queries).
+     *
+     * @param  array{q?: string, author_id?: string, has_image?: bool, sort?: string, drafts?: bool}  $filters
+     */
+    public static function page(int $page, array $filters = []): LengthAwarePaginator
     {
         $perPage = (int) config('warta.posts_per_page');
 
-        $data = self::remember("page:{$page}", function () use ($page, $perPage) {
+        $load = function () use ($page, $perPage, $filters) {
             // Two queries: the total count and the page itself, with the author joined in.
-            $paginator = self::query()
-                ->addSelect('posts.excerpt')
-                ->orderByDesc('posts.created_at')
-                ->orderByDesc('posts.id')
-                ->paginate($perPage, page: $page);
+            $query = self::query()->addSelect('posts.excerpt');
+
+            // Drafts only appear when their author asks for them (drafts implies author_id).
+            $query->where('posts.status', ($filters['drafts'] ?? false) ? Post::DRAFT : Post::PUBLISHED);
+
+            if (($filters['q'] ?? '') !== '') {
+                $like = '%'.addcslashes($filters['q'], '%_\\').'%';
+                $query->where(fn (Builder $where) => $where->where('posts.title', 'like', $like)->orWhere('posts.excerpt', 'like', $like));
+            }
+            if (isset($filters['author_id'])) {
+                $query->where('posts.user_id', $filters['author_id']);
+            }
+            if (isset($filters['has_image'])) {
+                $filters['has_image'] ? $query->whereNotNull('posts.image_path') : $query->whereNull('posts.image_path');
+            }
+
+            match ($filters['sort'] ?? 'newest') {
+                'oldest' => $query->orderBy('posts.created_at')->orderBy('posts.id'),
+                'title' => $query->orderBy('posts.title')->orderBy('posts.id'),
+                default => $query->orderByDesc('posts.created_at')->orderByDesc('posts.id'),
+            };
+
+            $paginator = $query->paginate($perPage, page: $page);
 
             return [
                 'total' => $paginator->total(),
                 'rows' => array_map(fn (Post $post) => $post->getAttributes(), $paginator->items()),
             ];
-        });
+        };
+
+        $data = $filters === [] ? self::remember("page:{$page}", $load) : $load();
 
         return new LengthAwarePaginator(
             Post::hydrate($data['rows'])->all(),
@@ -48,15 +75,28 @@ final class PostCache
         );
     }
 
+    // One post with its gallery: two queries on a miss, none on a hit.
     public static function find(string $id): ?Post
     {
-        $row = self::remember("item:{$id}", fn () => self::query()
-            ->addSelect('posts.body')
-            ->where('posts.id', $id)
-            ->first()
-            ?->getAttributes());
+        $row = self::remember("item:{$id}", function () use ($id) {
+            $attributes = self::query()->addSelect('posts.body')->where('posts.id', $id)->first()?->getAttributes();
+
+            if ($attributes !== null) {
+                $attributes['images'] = self::imageIds($id);
+            }
+
+            return $attributes;
+        });
 
         return $row === null ? null : Post::hydrate([$row])->first();
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function imageIds(string $postId): array
+    {
+        return DB::table('post_images')->where('post_id', $postId)->orderBy('position')->pluck('id')->all();
     }
 
     public static function flush(): void
