@@ -58,7 +58,7 @@ export function ForgotPasswordForm({ turnstileSiteKey }: { turnstileSiteKey?: st
 
 
       {hint && <div role="alert" className="alert alert-error alert-soft py-2.5 text-sm"><Icon name="alert" className="size-4 shrink-0" /><span>{hint}</span></div>}
-      <SubmitButton pending={pending} label="Kirim tautan" pendingLabel="Mengirim…" className="w-full" />
+      <SubmitButton pending={pending} label="Kirim tautan" arrow pendingLabel="Mengirim…" className="w-full" />
       {turnstileSiteKey && (
         <div>
           <Turnstile siteKey={turnstileSiteKey} action="forgot" resetKey={state} onToken={(token) => { setTurnstileToken(token); if (token) setHint(null); }} />

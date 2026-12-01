@@ -50,8 +50,30 @@ export function Turnstile({ siteKey, action, resetKey, onToken }: Props) {
   const widgetId = useRef<string | null>(null);
   const onTokenRef = useRef(onToken);
   onTokenRef.current = onToken;
-  // Most visitors pass without seeing anything; the box only opens when Cloudflare asks for a click.
-  const [interactive, setInteractive] = useState(false);
+  // Most visitors pass without seeing anything; the box only takes space while Cloudflare shows
+  // something. The height follows the widget's real size, so it never overlaps nearby text.
+  const [height, setHeight] = useState(0);
+
+  useEffect(() => {
+    const element = container.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => {
+      const child = element.firstElementChild as HTMLElement | null;
+      setHeight(child ? child.getBoundingClientRect().height : 0);
+    });
+    const watch = () => {
+      observer.disconnect();
+      observer.observe(element);
+      if (element.firstElementChild) observer.observe(element.firstElementChild);
+    };
+    const mutations = new MutationObserver(watch);
+    mutations.observe(element, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+    watch();
+    return () => {
+      observer.disconnect();
+      mutations.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -64,8 +86,6 @@ export function Turnstile({ siteKey, action, resetKey, onToken }: Props) {
           theme: 'light',
           size: 'flexible',
           appearance: 'interaction-only',
-          'before-interactive-callback': () => setInteractive(true),
-          'after-interactive-callback': () => setInteractive(false),
           language: 'id',
           'response-field-name': 'turnstile_token',
           callback: (token: string) => onTokenRef.current(token),
@@ -92,7 +112,8 @@ export function Turnstile({ siteKey, action, resetKey, onToken }: Props) {
   return (
     <div
       ref={container}
-      className={`w-full rounded-field transition-[height] duration-200 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary ${interactive ? 'h-[65px]' : 'h-0 overflow-hidden'}`}
+      style={{ height }}
+      className="w-full overflow-hidden rounded-field transition-[height] duration-200 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary"
     />
   );
 }

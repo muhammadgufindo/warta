@@ -53,18 +53,17 @@ export function LoginForm({ turnstileSiteKey }: { turnstileSiteKey?: string }) {
           <FieldError id="email-error" messages={errors.email} />
         </div>
 
-        <div className="fieldset">
-          <div className="flex items-center justify-between">
-            <label htmlFor="password" className="fieldset-legend">Kata sandi</label>
-            <Link href="/forgot-password" className="link-warta py-1 text-sm text-primary">Lupa kata sandi?</Link>
-          </div>
+        <div className="fieldset relative">
+          <label htmlFor="password" className="fieldset-legend">Kata sandi</label>
           <PasswordInput id="password" name="password" autoComplete="current-password" invalid={Boolean(errors.password)} describedBy={errors.password ? 'password-error' : undefined} />
           <FieldError id="password-error" messages={errors.password} />
+          {/* After the field in the source, so Tab goes from email straight to the password. */}
+          <Link href="/forgot-password" className="link-warta absolute right-0 top-0 py-1 text-sm text-primary">Lupa kata sandi?</Link>
         </div>
 
 
         {hint && <div role="alert" className="alert alert-error alert-soft py-2.5 text-sm"><Icon name="alert" className="size-4 shrink-0" /><span>{hint}</span></div>}
-        <SubmitButton pending={pending} label="Masuk" pendingLabel="Memverifikasi…" className="w-full" />
+        <SubmitButton pending={pending} label="Masuk" arrow pendingLabel="Memverifikasi…" className="w-full" />
         {turnstileSiteKey && (
           <div>
             <Turnstile siteKey={turnstileSiteKey} action="login" resetKey={state} onToken={(token) => { setTurnstileToken(token); if (token) setHint(null); }} />

@@ -108,8 +108,8 @@ export function AuthSceneMobile() {
 
 const MOCK_POSTS = [
   { title: 'Catatan rilis Desember', meta: '3 gambar · baru saja', draft: true },
-  { title: 'Rate limit login dengan Redis', meta: 'Demo Member · 2 menit baca', draft: false },
-  { title: 'Cookie HttpOnly untuk token', meta: 'Demo Member · 3 menit baca', draft: false },
+  { title: 'Rate limit login dengan Redis', meta: 'Rina Ayu · 2 menit baca', draft: false },
+  { title: 'Cookie HttpOnly untuk token', meta: 'Bagas Pratama · 3 menit baca', draft: false },
 ];
 
 // A small mock of the Warta app: sidebar, then post rows (or a sign-up form).
@@ -140,7 +140,7 @@ function AppWindow({ variant }: { variant: Scene }) {
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5">
                     <span className="truncate text-xs font-bold text-ink">{post.title}</span>
-                    {post.draft && <span className="rounded bg-gold/20 px-1 text-[9px] font-semibold text-gold-dark">Draf</span>}
+                    {post.draft && <span className="rounded bg-gold/20 px-1 text-[9px] font-semibold text-ink">Draf</span>}
                   </span>
                   <span className="block truncate text-[10px] text-muted">{post.meta}</span>
                 </span>
@@ -148,10 +148,13 @@ function AppWindow({ variant }: { variant: Scene }) {
             ))
           ) : (
             <>
-              <div className="h-3 w-24 rounded-full bg-ink/80" />
-              <div className="h-8 rounded-lg bg-base-200" />
-              <div className="h-8 rounded-lg bg-base-200" />
-              <div className="h-8 rounded-lg bg-primary" />
+              <p className="text-xs font-bold text-ink">{variant === 'register' ? 'Buat akun baru' : 'Lupa kata sandi'}</p>
+              {(variant === 'register' ? ['Rina Ayu', 'rina@contoh.com'] : ['rina@contoh.com']).map((value) => (
+                <div key={value} className="rounded-lg border border-base-300 px-2.5 py-2 text-[11px] text-ink">{value}</div>
+              ))}
+              <div className="grid h-8 place-items-center rounded-lg bg-primary text-[11px] font-semibold text-white">
+                {variant === 'register' ? 'Buat akun' : 'Kirim tautan'}
+              </div>
             </>
           )}
         </div>
