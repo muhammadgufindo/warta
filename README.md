@@ -127,11 +127,42 @@ curl atau Postman.
 
 ## Keputusan teknis
 
-**Token di Redis, bukan Sanctum.** PDF menyarankan Sanctum; saya memilih token opaque 256-bit
-dengan guard bawaan Laravel (`Auth::viaRequest`) supaya tidak ada tabel
-`personal_access_tokens` dan setiap request terautentikasi berjalan tanpa query database. Redis
-menyimpan hash SHA-256 token (bukan token mentah) beserta snapshot role dan permission, dengan TTL.
-Logout menghapus key; menghapus atau mengubah role user mencabut seluruh sesinya.
+**Token di Redis, bukan Sanctum.** PDF *menyarankan* (tidak mewajibkan) Laravel Sanctum. Sanctum
+adalah paket yang bagus dan aman, tetapi untuk kebutuhan aplikasi ini ada beberapa kelemahan nyata:
+
+| | Sanctum (personal access token) | Token acak di Redis (dipakai di Warta) |
+| --- | --- | --- |
+| Query per request terautentikasi | Minimal 2 query (cari token di `personal_access_tokens`, lalu ambil user), plus **1 UPDATE** `last_used_at` setiap request | **0 query** database: satu `GET` ke Redis |
+| Role & permission | Perlu query tambahan atau cache buatan sendiri | Sudah ada di snapshot sesi Redis |
+| Kedaluwarsa token | Bawaannya **tidak pernah kedaluwarsa** (`expiration = null`); harus diatur dan dibersihkan terjadwal dengan `sanctum:prune-expired` | TTL bawaan Redis: token hilang sendiri, tanpa cron |
+| Pertumbuhan data | Tabel token terus membesar; setiap login menambah baris | Tidak ada tabel; key kedaluwarsa sendiri |
+| Cabut semua sesi user | `DELETE` baris token | Satu operasi atomik lewat set `auth:user:<id>` |
+| Dependency | Paket tambahan, migration, konfigurasi guard/stateful domain | Hanya guard bawaan Laravel (`Auth::viaRequest`) dan Redis yang memang sudah dipakai untuk cache dan rate limit |
+| Mode SPA cookie | Butuh konfigurasi CSRF, sesi, dan `stateful` domain | Tidak perlu: Next.js menjadi BFF dan menyimpan token di cookie `HttpOnly` |
+
+Cara kerjanya:
+
+1. Saat login, server membuat token **256-bit acak** (`random_bytes(32)`, base64url, 43 karakter).
+   Token ini tidak bermakna dan tidak bisa ditebak; tidak ada data di dalamnya seperti pada JWT.
+2. Redis menyimpan `auth:session:<sha256(token)>` berisi snapshot user (id, nama, email, role,
+   permission) dengan **TTL** (`AUTH_TOKEN_TTL`, default 24 jam). Yang disimpan adalah **hash**
+   token, sama seperti Sanctum, sehingga isi Redis yang bocor tidak bisa dipakai untuk masuk.
+3. Setiap request: guard membaca header `Authorization: Bearer`, menolak format yang salah tanpa
+   menyentuh Redis, lalu satu `GET` ke Redis. Tidak ada query database (terbukti di
+   `scripts/smoke_test.py`: daftar post dari cache dan `/api/me` = 0 query).
+4. Logout menghapus key; reset kata sandi, perubahan role, atau penghapusan user mencabut
+   **semua** sesi user itu lewat set `auth:user:<id>`.
+
+Kenapa bukan JWT: JWT tidak bisa dicabut sebelum kedaluwarsa tanpa daftar blokir (yang ujungnya
+butuh penyimpanan juga), dan isi payload-nya terbaca siapa pun. Token acak + Redis memberi
+pencabutan instan dengan biaya yang sama kecilnya.
+
+Konsekuensi yang sudah ditangani: Redis menjadi dependency wajib untuk autentikasi, sehingga
+Redis berjalan dengan AOF (`appendonly yes`) agar sesi bertahan saat restart, memakai
+`volatile-lru` agar hanya key ber-TTL yang bisa tergusur, dan bila Redis tidak bisa dihubungi API
+menjawab `503` (gagal tertutup), bukan meloloskan request. Sanctum tetap pilihan tepat bila
+aplikasi butuh token API jangka panjang dengan *abilities* yang dikelola pengguna sendiri
+(misalnya token untuk integrasi pihak ketiga).
 
 **Isi post sebagai HTML yang dibersihkan server.** Klien (editor maupun API) boleh mengirim HTML
 atau teks biasa; server membangun ulang dokumen dari nol hanya dengan tag yang diizinkan, sehingga
