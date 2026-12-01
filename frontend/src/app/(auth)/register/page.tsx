@@ -11,9 +11,9 @@ export const metadata: Metadata = {
 
 export default function RegisterPage() {
   return (
-    <div className="space-y-7">
+    <div className="space-y-6">
       <header className="space-y-1.5">
-        <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">Buat akun baru</h1>
+        <h1 className="text-3xl font-bold leading-tight tracking-tight lg:text-[2.5rem]">Buat akun baru</h1>
         <p className="text-sm text-muted">Kami kirim tautan verifikasi; klik untuk langsung masuk.</p>
       </header>
       <RegisterForm turnstileSiteKey={process.env.TURNSTILE_SITE_KEY || undefined} />

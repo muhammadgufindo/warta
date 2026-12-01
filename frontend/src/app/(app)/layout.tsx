@@ -28,7 +28,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
         <div className="drawer-content flex min-h-dvh min-w-0 flex-col bg-lilac">
           <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-base-300 bg-base-100/95 px-3 py-2 backdrop-blur lg:hidden">
             <DrawerToggle />
-            <Link href="/dashboard" className="rounded-field">
+            <Link href="/dashboard" className="group rounded-field">
               <Wordmark markClassName="size-8" />
             </Link>
           </header>
@@ -43,7 +43,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
           <label htmlFor="app-drawer" className="drawer-overlay" aria-hidden="true" />
           <aside id="app-sidebar" className="sidebar-surface flex min-h-full w-64 flex-col px-4 py-5">
             <div className="flex items-center justify-between px-2">
-              <Link href="/dashboard" className="rounded-field" aria-label="Warta, ke dashboard">
+              <Link href="/dashboard" className="group rounded-field" aria-label="Warta, ke dashboard">
                 <Wordmark tone="dark" />
               </Link>
               <DrawerClose />

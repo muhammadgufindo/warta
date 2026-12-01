@@ -150,7 +150,7 @@
   --color-accent-content: #ffffff;
   --color-neutral: var(--theme-primary-deep);
   --color-neutral-content: #ffffff;
-  --color-info: #477d95;
+  --color-info: #3d6b80;
   --color-info-content: #ffffff;
   --color-success: #2f7d62;
   --color-success-content: #ffffff;
@@ -338,7 +338,7 @@ body {
 }
 .scene-item {
   animation:
-    scene-pop 640ms cubic-bezier(0.2, 0.9, 0.25, 1.15) var(--at, 0s) both,
+    scene-pop 520ms cubic-bezier(0.2, 0.9, 0.25, 1.15) var(--at, 0s) both,
     scene-drift 3.8s ease-in-out calc(var(--at, 0s) + 700ms) infinite alternate;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -348,7 +348,7 @@ body {
 /* Children rise one after another (forms, status cards). */
 .stagger > *,
 .stagger-page > * > * {
-  animation: warta-rise 460ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: warta-rise 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 :is(.stagger > *, .stagger-page > * > *):nth-child(1) { animation-delay: 40ms; }
 :is(.stagger > *, .stagger-page > * > *):nth-child(2) { animation-delay: 110ms; }
@@ -381,7 +381,7 @@ body {
   from { opacity: 0.55; transform: scale(1.08); }
   to { opacity: 1; transform: scale(1); }
 }
-.scene-photo { animation: photo-in 1400ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.scene-photo { animation: photo-in 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @media (prefers-reduced-motion: reduce) {
   .scene-photo { animation: none; }
 }

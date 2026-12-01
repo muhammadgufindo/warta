@@ -13,14 +13,17 @@ const TIMELINE: Record<Scene, Record<string, { at: number; x?: string; y?: strin
     window: { at: 0.15, y: '26px', drift: '-4px' },
     editor: { at: 0.6, x: '-18px', drift: '-7px' },
     verify: { at: 0.85, x: '18px', drift: '6px' },
+    saved: { at: 1.1, y: '-12px', drift: '-5px' },
   },
   register: {
     window: { at: 0.15, y: '26px', drift: '-4px' },
     steps: { at: 0.6, x: '-18px', drift: '-6px' },
+    strength: { at: 0.9, x: '18px', drift: '6px' },
   },
   forgot: {
     window: { at: 0.15, y: '26px', drift: '-4px' },
     reset: { at: 0.6, x: '18px', drift: '6px' },
+    sent: { at: 0.9, x: '-18px', drift: '-5px' },
   },
 };
 
@@ -54,6 +57,51 @@ function Feature({ icon, title, text, children }: { icon: IconName; title: strin
         </div>
       </div>
       {children}
+    </div>
+  );
+}
+
+// A one-line status toast, like the ones the app shows after an action.
+function Toast({ icon, title, text }: { icon: IconName; title: string; text: string }) {
+  return (
+    <div className="flex items-center gap-3 rounded-full bg-white py-2 pl-2 pr-5 shadow-[0_20px_40px_-18px_rgba(27,26,26,0.45)]">
+      <span className="grid size-8 place-items-center rounded-full bg-gold text-white">
+        <Icon name={icon} className="size-4" />
+      </span>
+      <span>
+        <span className="block text-xs font-bold text-ink">{title}</span>
+        <span className="block text-[11px] text-muted">{text}</span>
+      </span>
+    </div>
+  );
+}
+
+// The card each scene shows on phones, where the side panel is hidden.
+const MOBILE_CARD: Record<Scene, { icon: IconName; title: string; text: string }> = {
+  login: { icon: 'pencil', title: 'Tulis, simpan draf, terbitkan', text: 'Editor teks kaya dan hingga 6 gambar per post.' },
+  register: { icon: 'user', title: 'Tiga langkah, tanpa menunggu', text: 'Isi data, klik tautan di email, mulai menulis.' },
+  forgot: { icon: 'lock', title: 'Tautan aman di email', text: 'Berlaku 60 menit dan hanya sekali pakai.' },
+};
+
+// Phones: the desk photo as a banner with the scene's card resting on its lower edge.
+export function AuthSceneMobile() {
+  const scene = sceneFor(usePathname());
+  const card = MOBILE_CARD[scene];
+  return (
+    <div key={scene} className="relative mt-6 h-44 overflow-hidden rounded-2xl lg:hidden" aria-hidden="true">
+      {/* eslint-disable-next-line @next/next/no-img-element -- static, already-compressed WebP */}
+      <img src="/images/login-desk.webp" alt="" width={960} height={1240} className="scene-photo absolute inset-0 size-full object-cover object-bottom" />
+      <div className="scene-item absolute inset-x-3 bottom-3" style={{ '--at': '0.25s', '--from-y': '16px', '--drift': '-3px' } as CSSProperties}>
+        <div className="flex items-center gap-3 rounded-xl bg-white/95 p-3 shadow-lg backdrop-blur">
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+            <Icon name={card.icon} className="size-[18px]" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-bold text-ink">{card.title}</span>
+            <span className="block text-xs text-muted">{card.text}</span>
+          </span>
+        </div>
+      </div>
     </div>
   );
 }
@@ -135,6 +183,9 @@ export function AuthScene() {
           <Cue scene={scene} id="verify" className="right-5 top-[62%]">
             <Feature icon="mail" title="Masuk lewat email" text="Klik tautan verifikasi, langsung masuk." />
           </Cue>
+          <Cue scene={scene} id="saved" className="right-6 top-[4%]">
+            <Toast icon="check" title="Draf tersimpan otomatis" text="Baru saja · 3 gambar" />
+          </Cue>
         </>
       )}
 
@@ -153,9 +204,27 @@ export function AuthScene() {
         </Cue>
       )}
 
+      {scene === 'register' && (
+        <Cue scene={scene} id="strength" className="right-5 top-[74%]">
+          <Feature icon="lock" title="Kata sandi kuat" text="Dicek langsung saat Anda mengetik.">
+            <div className="flex gap-1" aria-hidden="true">
+              {[0, 1, 2, 3].map((bar) => (
+                <span key={bar} className="h-1.5 flex-1 rounded-full bg-success" />
+              ))}
+            </div>
+          </Feature>
+        </Cue>
+      )}
+
       {scene === 'forgot' && (
         <Cue scene={scene} id="reset" className="right-5 top-[54%]">
           <Feature icon="lock" title="Atur ulang kata sandi" text="Tautan aman di email, berlaku 60 menit dan sekali pakai." />
+        </Cue>
+      )}
+
+      {scene === 'forgot' && (
+        <Cue scene={scene} id="sent" className="left-5 top-[78%]">
+          <Toast icon="mail" title="Email terkirim" text="Cek juga folder spam" />
         </Cue>
       )}
     </div>

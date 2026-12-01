@@ -57,7 +57,7 @@ export function ForgotPasswordForm({ turnstileSiteKey }: { turnstileSiteKey?: st
       </div>
 
       {turnstileSiteKey && (
-        <div className="fieldset">
+        <div>
           <Turnstile siteKey={turnstileSiteKey} action="forgot" resetKey={state} onToken={(token) => { setTurnstileToken(token); if (token) setHint(null); }} />
           <FieldError id="turnstile-error" messages={errors.turnstile_token} />
         </div>

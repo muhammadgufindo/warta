@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 type TurnstileApi = {
   render: (element: HTMLElement, options: Record<string, unknown>) => string;
@@ -50,6 +50,8 @@ export function Turnstile({ siteKey, action, resetKey, onToken }: Props) {
   const widgetId = useRef<string | null>(null);
   const onTokenRef = useRef(onToken);
   onTokenRef.current = onToken;
+  // Most visitors pass without seeing anything; the box only opens when Cloudflare asks for a click.
+  const [interactive, setInteractive] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,8 +61,11 @@ export function Turnstile({ siteKey, action, resetKey, onToken }: Props) {
         widgetId.current = window.turnstile.render(container.current, {
           sitekey: siteKey,
           action,
-          theme: 'auto',
+          theme: 'light',
           size: 'flexible',
+          appearance: 'interaction-only',
+          'before-interactive-callback': () => setInteractive(true),
+          'after-interactive-callback': () => setInteractive(false),
           language: 'id',
           'response-field-name': 'turnstile_token',
           callback: (token: string) => onTokenRef.current(token),
@@ -84,6 +89,10 @@ export function Turnstile({ siteKey, action, resetKey, onToken }: Props) {
     }
   }, [resetKey]);
 
-  // Fixed height, so the form never jumps while the widget loads.
-  return <div ref={container} className="h-[65px] w-full rounded-field focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary" />;
+  return (
+    <div
+      ref={container}
+      className={`w-full rounded-field transition-[height] duration-200 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary ${interactive ? 'h-[65px]' : 'h-0 overflow-hidden'}`}
+    />
+  );
 }

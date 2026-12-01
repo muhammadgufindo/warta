@@ -13,8 +13,8 @@ export function BrandMark({ className = 'size-9', tone = 'light' }: { className?
 export function Wordmark({ className = '', markClassName = 'size-9', label = true, tone = 'light' }: { className?: string; markClassName?: string; label?: boolean; tone?: 'light' | 'dark' }) {
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <BrandMark className={markClassName} tone={tone} />
-      {label && <span className={`text-lg font-semibold tracking-tight ${tone === 'dark' ? 'text-white' : 'text-ink'}`}>Warta</span>}
+      <BrandMark className={`${markClassName} transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:-rotate-6 motion-reduce:transition-none`} tone={tone} />
+      {label && <span className={`text-lg font-semibold tracking-tight decoration-gold decoration-2 underline-offset-4 group-hover:underline ${tone === 'dark' ? 'text-white' : 'text-ink'}`}>Warta</span>}
     </span>
   );
 }

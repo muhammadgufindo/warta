@@ -13,9 +13,9 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
   const valid = Boolean(token && /^[A-Za-z0-9_-]{43}$/.test(token));
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-6">
       <header className="space-y-1.5">
-        <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">Kata sandi baru</h1>
+        <h1 className="text-3xl font-bold leading-tight tracking-tight lg:text-[2.5rem]">Kata sandi baru</h1>
       </header>
       {valid && token ? (
         <ResetPasswordForm token={token} />

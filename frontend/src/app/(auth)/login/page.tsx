@@ -14,10 +14,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { status } = await searchParams;
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-6">
       <header className="space-y-1.5">
-        <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">Selamat datang kembali</h1>
-        <p className="text-sm text-muted">Masuk untuk mengelola tulisan Anda.</p>
+        <h1 className="text-3xl font-bold leading-tight tracking-tight lg:text-[2.5rem]">Selamat datang kembali</h1>
+        <p className="text-sm leading-relaxed text-muted">Warta adalah ruang tulis bersama: tulis dengan editor teks kaya, simpan draf, lalu terbitkan post bergambar.</p>
       </header>
       <StatusAlert status={status} />
       <LoginForm turnstileSiteKey={process.env.TURNSTILE_SITE_KEY || undefined} />

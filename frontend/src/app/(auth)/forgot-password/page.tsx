@@ -10,9 +10,9 @@ export const metadata: Metadata = {
 
 export default function ForgotPasswordPage() {
   return (
-    <div className="space-y-7">
+    <div className="space-y-6">
       <header className="space-y-1.5">
-        <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">Lupa kata sandi</h1>
+        <h1 className="text-3xl font-bold leading-tight tracking-tight lg:text-[2.5rem]">Lupa kata sandi</h1>
         <p className="text-sm text-muted">Kami kirim tautan untuk membuat kata sandi baru.</p>
       </header>
       <ForgotPasswordForm turnstileSiteKey={process.env.TURNSTILE_SITE_KEY || undefined} />

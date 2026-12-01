@@ -63,7 +63,7 @@ export function LoginForm({ turnstileSiteKey }: { turnstileSiteKey?: string }) {
         </div>
 
         {turnstileSiteKey && (
-          <div className="fieldset">
+          <div>
             <Turnstile siteKey={turnstileSiteKey} action="login" resetKey={state} onToken={(token) => { setTurnstileToken(token); if (token) setHint(null); }} />
             <FieldError id="turnstile-error" messages={errors.turnstile_token} />
           </div>

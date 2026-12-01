@@ -41,7 +41,7 @@ export function RegisterForm({ turnstileSiteKey }: { turnstileSiteKey?: string }
   }
 
   return (
-    <form action={formAction} onSubmit={submit} className="space-y-4" aria-busy={pending}>
+    <form action={formAction} onSubmit={submit} className="space-y-3" aria-busy={pending}>
       <FormAlert message={state.message} />
 
       <div className="fieldset">
@@ -118,7 +118,7 @@ export function RegisterForm({ turnstileSiteKey }: { turnstileSiteKey?: string }
       </div>
 
       {turnstileSiteKey && (
-        <div className="fieldset">
+        <div>
           <Turnstile siteKey={turnstileSiteKey} action="register" resetKey={state} onToken={setTurnstileToken} />
           <FieldError id="turnstile-error" messages={errors.turnstile_token} />
         </div>
