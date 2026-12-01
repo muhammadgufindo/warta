@@ -62,4 +62,22 @@
 		header Content-Type application/json
 		respond `{"message":"Payload too large. Each image may be at most 4 MB."}` 413
 	}
+
+	# Next.js or PHP is down or restarting (e.g. during a deploy): JSON for the API, a small
+	# self-refreshing page for people.
+	handle_errors 502 503 504 {
+		header Cache-Control no-store
+		@api_down path /api/*
+		handle @api_down {
+			header Content-Type application/json
+			respond `{"message":"Service temporarily unavailable."}` 503
+		}
+		handle {
+			root * /srv/errors
+			rewrite * /5xx.html
+			file_server {
+				status 503
+			}
+		}
+	}
 }

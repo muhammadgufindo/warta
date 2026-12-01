@@ -185,6 +185,7 @@ services:
       - "${WARTA_HTTP_BIND:-127.0.0.1:8080}:80"
     volumes:
       - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./docker/errors:/srv/errors:ro
       - media:/srv/media:ro
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/up >/dev/null || exit 1"]

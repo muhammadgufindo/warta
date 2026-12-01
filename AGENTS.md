@@ -159,6 +159,9 @@ Jangan menambah folder atau layer tanpa kebutuhan nyata.
   saat error, cegah double submit, tetap jalan tanpa JS). Error field dari 422 tampil di
   bawah field, dengan `aria-invalid`/`aria-describedby`.
 - Gambar dikompres di browser (`lib/image.ts`: maks. 1600 px, WebP/JPEG) sebelum dikirim.
+- Halaman error: `app/(app)/error.tsx` (di dalam shell), `app/error.tsx`, `app/global-error.tsx`,
+  `not-found.tsx`; Caddy menyajikan `docker/errors/5xx.html` (refresh otomatis) saat Next.js/PHP
+  mati atau restart, dan JSON 503 untuk `/api/*`.
 - Semua UI data punya loading, empty, error, success. Hapus wajib konfirmasi `modal`.
 - Tulis/ubah post memakai intercepting route (`app/(app)/@modal/(.)posts/...`) sehingga tampil
   sebagai modal; link pembukanya memakai `scroll={false}`. `@modal/[...catchAll]` mengembalikan
