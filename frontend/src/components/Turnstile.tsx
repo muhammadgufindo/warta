@@ -84,5 +84,6 @@ export function Turnstile({ siteKey, action, resetKey, onToken }: Props) {
     }
   }, [resetKey]);
 
-  return <div ref={container} className="min-h-[65px]" />;
+  // Fixed height, so the form never jumps while the widget loads.
+  return <div ref={container} className="h-[65px] w-full" />;
 }

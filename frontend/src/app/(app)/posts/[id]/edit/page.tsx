@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Icon } from '@/components/Icon';
+import { PageHeader } from '@/components/PageHeader';
 import { PostForm } from '@/components/PostForm';
 import { updatePost } from '@/lib/actions';
 import { apiOrFail } from '@/lib/api';
@@ -9,25 +10,25 @@ import type { Post } from '@/lib/types';
 
 export const metadata: Metadata = { title: 'Ubah post' };
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export default async function EditPostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+  if (!UUID.test(id)) {
     notFound();
   }
   const { data: post } = await apiOrFail<{ data: Post }>(`/api/posts/${id}`);
 
   return (
-    <section className="space-y-6">
-      <header className="space-y-2">
-        <Link href={`/posts/${post.id}`} className="btn btn-ghost btn-sm -ml-3">
-          <Icon name="back" />
-          Kembali ke post
-        </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">Ubah post</h1>
-      </header>
+    <section className="mx-auto max-w-2xl space-y-8">
+      <Link href={`/posts/${post.id}`} className="link-warta inline-flex items-center gap-1 py-1 text-sm text-muted">
+        <Icon name="back" />
+        Kembali ke post
+      </Link>
+      <PageHeader kicker="Menyunting" title="Ubah post" />
 
       {post.can.update ? (
-        <div className="rounded-box border border-base-300 bg-base-100 p-4 sm:p-6">
+        <div className="rounded-box border border-base-300 bg-base-100 p-5 sm:p-7">
           <PostForm
             action={updatePost.bind(null, post.id)}
             initial={{ title: post.title, body: post.body ?? '', imageUrl: post.image?.url }}

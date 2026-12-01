@@ -15,48 +15,44 @@ function pages(current: number, last: number): (number | 'gap')[] {
   return result;
 }
 
-export function Pagination({ meta }: { meta: PaginationMeta }) {
+export function Pagination({ meta, basePath = '/posts', query = '' }: { meta: PaginationMeta; basePath?: string; query?: string }) {
   if (meta.last_page <= 1) {
     return null;
   }
-  const href = (page: number) => `/posts?page=${page}`;
+  const href = (page: number) => `${basePath}?${query ? `${query}&` : ''}page=${page}`;
   const current = meta.current_page;
+  const item = 'join-item btn btn-sm min-w-10 font-mono';
 
   return (
     <nav aria-label="Navigasi halaman" className="flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
-      <p className="text-sm text-base-content/70">
-        Menampilkan {meta.from}–{meta.to} dari {meta.total} post
+      <p className="font-mono text-xs text-muted">
+        Menampilkan {meta.from}–{meta.to} dari {meta.total}
       </p>
       <div className="join">
         {current > 1 ? (
-          <Link href={href(current - 1)} className="join-item btn btn-sm" aria-label="Halaman sebelumnya">
+          <Link href={href(current - 1)} className={item} aria-label="Halaman sebelumnya">
             <Icon name="back" />
           </Link>
         ) : (
-          <span className="join-item btn btn-sm btn-disabled" aria-hidden="true">
+          <span className={`${item} btn-disabled`} aria-hidden="true">
             <Icon name="back" />
           </span>
         )}
         {pages(current, meta.last_page).map((page, index) =>
           page === 'gap' ? (
-            <span key={`gap-${index}`} className="join-item btn btn-sm btn-disabled">…</span>
+            <span key={`gap-${index}`} className={`${item} btn-disabled`}>…</span>
           ) : (
-            <Link
-              key={page}
-              href={href(page)}
-              aria-current={page === current ? 'page' : undefined}
-              className={`join-item btn btn-sm ${page === current ? 'btn-primary' : ''}`}
-            >
+            <Link key={page} href={href(page)} aria-current={page === current ? 'page' : undefined} className={`${item} ${page === current ? 'btn-primary' : ''}`}>
               {page}
             </Link>
           ),
         )}
         {current < meta.last_page ? (
-          <Link href={href(current + 1)} className="join-item btn btn-sm" aria-label="Halaman berikutnya">
+          <Link href={href(current + 1)} className={item} aria-label="Halaman berikutnya">
             <Icon name="next" />
           </Link>
         ) : (
-          <span className="join-item btn btn-sm btn-disabled" aria-hidden="true">
+          <span className={`${item} btn-disabled`} aria-hidden="true">
             <Icon name="next" />
           </span>
         )}

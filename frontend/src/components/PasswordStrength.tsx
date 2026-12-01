@@ -35,13 +35,13 @@ export function PasswordStrength({ value }: { value: string }) {
     <div className="space-y-2" aria-live="polite">
       <div className="flex items-center gap-3">
         <progress className={`progress h-1.5 flex-1 transition-all ${level.tone}`} value={percent} max={100} aria-label="Kekuatan kata sandi" />
-        <span className={`w-20 text-right text-xs font-medium ${value ? level.text : 'text-base-content/40'}`}>{value ? level.label : 'Belum diisi'}</span>
+        <span className={`w-20 text-right text-xs font-medium ${value ? level.text : 'text-muted'}`}>{value ? level.label : 'Belum diisi'}</span>
       </div>
       <ul className="grid gap-1 text-xs sm:grid-cols-2">
         {PASSWORD_RULES.map((rule) => {
           const met = rule.test(value);
           return (
-            <li key={rule.label} className={`flex items-center gap-1.5 transition-colors ${met ? 'text-success' : 'text-base-content/55'}`}>
+            <li key={rule.label} className={`flex items-center gap-1.5 transition-colors ${met ? 'text-success' : 'text-muted'}`}>
               <span className={`grid size-4 place-items-center rounded-full ${met ? 'bg-success text-success-content' : 'border border-base-300'}`}>
                 {met && <Icon name="check" className="size-3" />}
               </span>

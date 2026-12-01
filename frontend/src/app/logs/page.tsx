@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Icon } from '@/components/Icon';
-import { Logo } from '@/components/Logo';
+import { Wordmark } from '@/components/Wordmark';
 import { LOG_SOURCES, listLogDates, readLogTail, type LogEntry, type LogSource } from '@/lib/logs';
 
 export const metadata: Metadata = { title: 'Log aplikasi' };
@@ -42,14 +42,13 @@ export default async function LogsPage({ searchParams }: { searchParams: SearchP
   };
 
   return (
-    <main className="min-h-dvh">
+    <main className="min-h-dvh bg-[var(--color-paper)]">
       <header className="border-b border-base-300 bg-base-100">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <Link href="/posts" className="flex items-center gap-2 font-semibold text-primary">
-            <Logo className="size-7" />
-            Warta
+          <Link href="/posts" className="text-primary" aria-label="Warta">
+            <Wordmark className="text-3xl" />
           </Link>
-          <span className="text-base-content/40">/</span>
+          <span className="text-muted" aria-hidden="true">/</span>
           <span className="text-sm font-medium">Log</span>
         </div>
       </header>
@@ -57,8 +56,8 @@ export default async function LogsPage({ searchParams }: { searchParams: SearchP
       <section className="mx-auto max-w-6xl space-y-5 px-4 py-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="space-y-1">
-            <h1 className="text-2xl font-semibold tracking-tight">Log aplikasi</h1>
-            <p className="text-sm text-base-content/70">
+            <h1 className="font-serif text-5xl leading-none tracking-tight">Log aplikasi</h1>
+            <p className="text-sm text-muted">
               {shown.length} entri terbaru{date ? ` · ${date} (UTC)` : ''}. Token, kata sandi, dan email disensor saat log ditulis.
             </p>
           </div>
@@ -66,7 +65,7 @@ export default async function LogsPage({ searchParams }: { searchParams: SearchP
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div role="tablist" className="tabs tabs-box tabs-sm">
+          <div role="tablist" className="tabs tabs-box tabs-sm flex-nowrap overflow-x-auto">
             {(Object.keys(LOG_SOURCES) as LogSource[]).map((key) => (
               <Link key={key} role="tab" href={href({ source: key })} aria-selected={key === source} className={`tab ${key === source ? 'tab-active' : ''}`}>
                 {LOG_SOURCES[key].label}
@@ -100,7 +99,7 @@ export default async function LogsPage({ searchParams }: { searchParams: SearchP
           <div className="flex flex-col items-center gap-2 rounded-box border border-dashed border-base-300 bg-base-100 px-6 py-14 text-center">
             <Icon name="list" className="size-8 text-base-content/40" />
             <h2 className="font-semibold">Belum ada log</h2>
-            <p className="text-sm text-base-content/70">Tidak ada entri untuk filter ini.</p>
+            <p className="text-sm text-muted">Tidak ada entri untuk filter ini.</p>
           </div>
         ) : (
           <div className="overflow-x-auto rounded-box border border-base-300 bg-base-100">
@@ -140,7 +139,7 @@ function LogRow({ entry }: { entry: LogEntry }) {
       <td className="min-w-64">
         <details>
           <summary className="cursor-pointer list-none">
-            <span className="block font-mono text-xs text-base-content/60">{entry.event ?? 'app.log'}</span>
+            <span className="block font-mono text-xs text-muted">{entry.event ?? 'app.log'}</span>
             <span className="block break-words text-sm">{entry.message}</span>
           </summary>
           <pre className="mt-2 max-h-80 overflow-auto rounded-field bg-base-200 p-3 text-xs leading-relaxed">{JSON.stringify(entry, null, 2)}</pre>
@@ -153,7 +152,7 @@ function LogRow({ entry }: { entry: LogEntry }) {
             {typeof status === 'number' && <span className={`ml-2 ${status >= 500 ? 'text-error' : status >= 400 ? 'text-warning' : 'text-success'}`}>{status}</span>}
           </>
         ) : (
-          <span className="text-base-content/40">-</span>
+          <span className="text-muted">-</span>
         )}
       </td>
       <td className="whitespace-nowrap text-right font-mono text-xs tabular-nums">{typeof entry.durationMs === 'number' ? `${entry.durationMs} ms` : '-'}</td>

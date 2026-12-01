@@ -40,7 +40,7 @@ export function LoginForm({ turnstileSiteKey }: { turnstileSiteKey?: string }) {
             placeholder="nama@contoh.com"
             aria-invalid={Boolean(errors.email) || undefined}
             aria-describedby={errors.email ? 'email-error' : undefined}
-            className={`input w-full ${errors.email ? 'input-error' : ''}`}
+            className={`input h-11 w-full ${errors.email ? 'input-error' : ''}`}
           />
           <FieldError id="email-error" messages={errors.email} />
         </div>

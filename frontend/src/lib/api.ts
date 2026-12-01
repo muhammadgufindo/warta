@@ -132,9 +132,10 @@ function messageFor(status: number, message: unknown): string {
     case 404:
       return 'Data tidak ditemukan.';
     case 413:
-      return 'Ukuran berkas terlalu besar.';
+      return 'Ukuran gambar terlalu besar. Maksimal 4 MB.';
     case 422:
-      return typeof message === 'string' ? message : 'Data yang dikirim tidak valid.';
+      // Field errors are shown under each field; Laravel's English summary is not shown.
+      return 'Periksa kembali isian yang ditandai.';
     case 429:
       return 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.';
     default:

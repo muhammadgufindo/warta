@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { DeletePostButton } from '@/components/DeletePostButton';
 import { Icon } from '@/components/Icon';
+import { PageHeader } from '@/components/PageHeader';
 import { Pagination } from '@/components/Pagination';
 import { StatusAlert } from '@/components/StatusAlert';
 import { apiOrFail } from '@/lib/api';
@@ -21,64 +22,66 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
   }
 
   return (
-    <section className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Semua post</h1>
-          <p className="text-sm text-base-content/70">
-            {meta.total} post{meta.last_page > 1 ? ` · halaman ${meta.current_page} dari ${meta.last_page}` : ''}
-          </p>
-        </div>
-        <Link href="/posts/new" className="btn btn-primary">
-          <Icon name="plus" />
-          Tulis post
-        </Link>
-      </header>
+    <section className="space-y-8">
+      <PageHeader
+        kicker={`${meta.total} tulisan${meta.last_page > 1 ? ` · halaman ${meta.current_page} dari ${meta.last_page}` : ''}`}
+        title="Semua post"
+        action={
+          <Link href="/posts/new" className="btn btn-primary">
+            <Icon name="plus" />
+            Tulis post
+          </Link>
+        }
+      />
 
       <StatusAlert status={status} />
 
       {posts.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 rounded-box border border-dashed border-base-300 bg-base-100 px-6 py-14 text-center">
-          <Icon name="list" className="size-8 text-base-content/40" />
-          <h2 className="font-semibold">Belum ada post</h2>
-          <p className="max-w-xs text-sm text-base-content/70">Jadilah yang pertama menulis. Post Anda akan tampil di sini.</p>
+        <div className="flex flex-col items-center gap-3 rounded-box border border-dashed border-base-300 bg-base-100 px-6 py-16 text-center">
+          <p className="font-serif text-3xl">Belum ada tulisan</p>
+          <p className="max-w-xs text-sm text-muted">Jadilah yang pertama menulis. Post Anda akan tampil di sini.</p>
           <Link href="/posts/new" className="btn btn-primary btn-sm">Tulis post pertama</Link>
         </div>
       ) : (
-        <ul className="space-y-3">
-          {posts.map((post) => (
-            <li key={post.id} className="card border border-base-300 bg-base-100 sm:card-side">
-              {post.image && (
-                <figure className="aspect-video shrink-0 bg-base-200 sm:aspect-auto sm:w-44">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- 480px WebP thumbnail made by the API */}
-                  <img src={post.image.thumb_url} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
-                </figure>
-              )}
-              <div className="card-body gap-2 p-4 sm:p-5">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-base-content/60">
-                  <span className="font-medium text-base-content/80">{post.author.name}</span>
+        <ol className="divide-y divide-base-300 overflow-hidden rounded-box border border-base-300 bg-base-100">
+          {posts.map((post, index) => (
+            <li key={post.id} className="group relative grid gap-4 p-5 transition-colors hover:bg-[var(--color-paper)] sm:grid-cols-[2.25rem_minmax(0,1fr)_auto] sm:p-6">
+              <span className="hidden pt-1 font-mono text-xs text-muted sm:block" aria-hidden="true">
+                {String(meta.from !== null ? meta.from + index : index + 1).padStart(2, '0')}
+              </span>
+              <div className="min-w-0 space-y-2">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-muted">
+                  <span>{post.author.name}</span>
                   <span aria-hidden="true">·</span>
                   <time dateTime={post.created_at}>{formatDate(post.created_at)}</time>
-                  {post.can.update && <span className="badge badge-primary badge-soft badge-sm">Milik Anda</span>}
-                </div>
-                <h2 className="card-title text-base leading-snug">
-                  <Link href={`/posts/${post.id}`} className="link-hover break-words">{post.title}</Link>
+                  {post.can.update && <span className="badge badge-primary badge-soft badge-sm font-sans">Milik Anda</span>}
+                </p>
+                <h2 className="font-serif text-[1.65rem] leading-tight">
+                  {/* The title link covers the whole row; the action buttons sit above it. */}
+                  <Link href={`/posts/${post.id}`} className="break-words decoration-1 underline-offset-4 after:absolute after:inset-0 group-hover:underline">
+                    {post.title}
+                  </Link>
                 </h2>
-                {post.excerpt && <p className="line-clamp-2 break-words text-sm text-base-content/75">{post.excerpt}</p>}
-                <div className="card-actions items-center justify-end pt-1">
-                  <Link href={`/posts/${post.id}`} className="btn btn-ghost btn-sm">Baca</Link>
-                  {post.can.update && (
-                    <Link href={`/posts/${post.id}/edit`} className="btn btn-ghost btn-sm">
-                      <Icon name="pencil" />
-                      Ubah
-                    </Link>
-                  )}
-                  {post.can.delete && <DeletePostButton id={post.id} title={post.title} compact />}
-                </div>
+                {post.excerpt && <p className="line-clamp-2 break-words text-[15px] leading-relaxed text-muted">{post.excerpt}</p>}
+                {(post.can.update || post.can.delete) && (
+                  <div className="relative z-10 flex flex-wrap gap-1 pt-1">
+                    {post.can.update && (
+                      <Link href={`/posts/${post.id}/edit`} className="btn btn-ghost btn-sm">
+                        <Icon name="pencil" />
+                        Ubah
+                      </Link>
+                    )}
+                    {post.can.delete && <DeletePostButton id={post.id} title={post.title} compact />}
+                  </div>
+                )}
               </div>
+              {post.image && (
+                // eslint-disable-next-line @next/next/no-img-element -- 480px WebP thumbnail made by the API
+                <img src={post.image.thumb_url} alt="" width={160} height={120} loading="lazy" decoding="async" className="aspect-[4/3] w-full rounded-field border border-base-300 object-cover sm:w-40" />
+              )}
             </li>
           ))}
-        </ul>
+        </ol>
       )}
 
       <Pagination meta={meta} />

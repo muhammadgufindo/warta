@@ -1,81 +1,79 @@
 import Link from 'next/link';
+import { DrawerToggle } from '@/components/DrawerToggle';
 import { Icon } from '@/components/Icon';
-import { Logo } from '@/components/Logo';
 import { NavLinks } from '@/components/NavLinks';
+import { Wordmark } from '@/components/Wordmark';
 import { logout } from '@/lib/actions';
+import { editionLine } from '@/lib/format';
 import { getMe } from '@/lib/me';
 
 const roleLabels: Record<string, string> = { admin: 'Admin', member: 'Member' };
 
-// App shell in the Gazpro admin pattern: sidebar, top bar, and account menu (DaisyUI drawer).
+// App shell: a light sidebar with the masthead, navigation, and the signed-in account.
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await getMe();
   const initials = user.name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
   const role = roleLabels[user.role] ?? user.role;
 
   return (
-    <div className="drawer lg:drawer-open">
-      <input id="app-drawer" type="checkbox" className="drawer-toggle" aria-label="Menu navigasi" />
+    <>
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-field focus:bg-base-100 focus:px-4 focus:py-2 focus:shadow">
+        Lewati ke konten utama
+      </a>
+      <div className="drawer lg:drawer-open lg:bg-[linear-gradient(90deg,#fff_18rem,var(--color-paper)_18rem)]">
+        <input id="app-drawer" type="checkbox" className="drawer-toggle" tabIndex={-1} aria-hidden="true" />
 
-      <div className="drawer-content flex min-h-dvh flex-col">
-        <header className="navbar sticky top-0 z-30 gap-2 border-b border-base-300 bg-base-100 px-3 sm:px-5">
-          <label htmlFor="app-drawer" className="btn btn-ghost btn-square lg:hidden" aria-label="Buka menu">
-            <Icon name="menu" className="size-5" />
-          </label>
-          <Link href="/posts" className="flex items-center gap-2 font-semibold text-primary lg:hidden">
-            <Logo className="size-7" />
-            Warta
-          </Link>
-          <div className="flex-1" />
+        <div className="drawer-content flex min-h-dvh min-w-0 flex-col lg:border-l lg:border-base-300">
+          <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-base-300 bg-base-100/95 px-3 py-2 backdrop-blur lg:hidden">
+            <DrawerToggle />
+            <Link href="/posts" className="text-primary">
+              <Wordmark className="text-3xl" />
+            </Link>
+          </header>
 
-          <div className="dropdown dropdown-end">
-            <div tabIndex={0} role="button" className="btn btn-ghost gap-2 px-2" aria-label="Menu akun">
-              <span className="avatar avatar-placeholder">
-                <span className="w-8 rounded-full bg-primary text-xs text-primary-content">{initials}</span>
-              </span>
-              <span className="hidden text-left sm:block">
-                <span className="block text-sm font-medium leading-tight">{user.name}</span>
-                <span className="block text-xs font-normal text-base-content/60">{role}</span>
-              </span>
+          <main id="main-content" className="flex-1 px-4 py-8 sm:px-8 lg:px-12 lg:py-12">
+            <div className="animate-rise mx-auto w-full max-w-4xl">{children}</div>
+          </main>
+        </div>
+
+        <div className="drawer-side z-40">
+          <label htmlFor="app-drawer" className="drawer-overlay" aria-hidden="true" />
+          <aside id="app-sidebar" className="flex min-h-full w-72 flex-col border-r border-base-300 bg-base-100 px-4 py-6 lg:border-r-0">
+            <div className="px-3">
+              <Link href="/posts" className="text-primary" aria-label="Warta, ke semua post">
+                <Wordmark className="text-[2.75rem]" />
+              </Link>
+              <p className="mt-2 font-mono text-[11px] text-muted">{editionLine()}</p>
             </div>
-            <div tabIndex={0} className="dropdown-content z-40 mt-2 w-64 rounded-box border border-base-300 bg-base-100 p-2 shadow-md">
-              <div className="space-y-1 px-3 py-2">
-                <p className="truncate text-sm font-medium">{user.name}</p>
-                <p className="truncate text-xs text-base-content/60">{user.email}</p>
-                <span className={`badge badge-sm ${user.role === 'admin' ? 'badge-accent' : 'badge-ghost'}`}>{role}</span>
+
+            <nav aria-label="Menu utama" className="mt-8">
+              <NavLinks permissions={user.permissions} />
+            </nav>
+
+            <section aria-label="Akun" className="mt-auto space-y-3 rounded-box border border-base-300 bg-[var(--color-paper)] p-3">
+              <div className="flex items-center gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary font-mono text-sm text-primary-content" aria-hidden="true">
+                  {initials}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{user.name}</p>
+                  <p className="truncate text-xs text-muted">{user.email}</p>
+                </div>
               </div>
-              <div className="divider my-1" />
+              <p className="text-xs leading-relaxed text-muted">
+                <span className={`badge badge-sm mr-1 ${user.role === 'admin' ? 'badge-accent' : 'badge-ghost'}`}>{role}</span>
+                {user.role === 'admin' ? 'Menyetujui pendaftar dan memoderasi post.' : 'Mengubah dan menghapus post milik sendiri.'}
+              </p>
               <form action={logout}>
                 <button type="submit" className="btn btn-ghost btn-sm w-full justify-start text-error">
                   <Icon name="logout" />
                   Keluar
                 </button>
               </form>
-            </div>
-          </div>
-        </header>
-
-        <main id="main-content" className="flex-1 px-4 py-6 sm:px-6 lg:px-10">
-          <div className="mx-auto w-full max-w-4xl">{children}</div>
-        </main>
+            </section>
+          </aside>
+        </div>
       </div>
-
-      <div className="drawer-side z-40">
-        <label htmlFor="app-drawer" aria-label="Tutup menu" className="drawer-overlay" />
-        <aside className="flex min-h-full w-64 flex-col gap-6 bg-primary p-4 text-primary-content dark:border-r dark:border-base-300 dark:bg-base-100 dark:text-base-content" aria-label="Navigasi utama">
-          <Link href="/posts" className="flex items-center gap-2 px-2 pt-1 dark:text-primary">
-            <Logo />
-            <span className="text-lg font-semibold">Warta</span>
-          </Link>
-          <nav aria-label="Menu utama">
-            <NavLinks permissions={user.permissions} />
-          </nav>
-          <div className="mt-auto rounded-box bg-primary-content/10 p-3 text-xs leading-relaxed opacity-90 dark:bg-base-200">
-            Masuk sebagai <span className="font-semibold">{role}</span>.{' '}
-            {user.role === 'admin' ? 'Anda dapat menyetujui pendaftar dan menghapus post siapa pun untuk moderasi.' : 'Anda dapat mengubah dan menghapus post milik sendiri.'}
-          </div>
-        </aside>
-      </div>
-    </div>
+    </>
   );
 }

@@ -35,6 +35,8 @@ Demo: https://warta.anaverse.biz.id · Log publik: https://warta.anaverse.biz.id
 - **Cloudflare Turnstile** di login dan daftar (aktif bila kunci diisi).
 - **RBAC**: role `member` dan `admin` dengan permission eksplisit.
 - **Log**: JSON satu baris per record ke stdout dan file harian, plus halaman publik `/logs`.
+- **UI**: DaisyUI dengan tema light editorial (Instrument Serif + Geist), responsif mulai 360 px,
+  lolos axe tanpa pelanggaran serius, dan 404 yang benar untuk URL tak dikenal.
 
 Status code: `200`, `201`, `401` (token tidak ada/invalid), `403` (bukan pemilik / belum
 diverifikasi / belum disetujui), `404`, `422` (validasi), `413` (body terlalu besar), `429` (rate limit).

@@ -16,7 +16,7 @@ export function UserActions({ user }: { user: AdminUser }) {
   const deletion = useActionForm(remove);
 
   if (!user.can.approve && !user.can.delete) {
-    return <span className="block text-right text-xs text-base-content/40">-</span>;
+    return <span className="block text-right text-xs text-muted">-</span>;
   }
 
   return (
@@ -36,7 +36,7 @@ export function UserActions({ user }: { user: AdminUser }) {
           <dialog ref={dialog} className="modal" aria-labelledby={`delete-user-${user.id}`}>
             <div className="modal-box space-y-4 text-left">
               <h3 id={`delete-user-${user.id}`} className="text-lg font-semibold">Hapus pengguna ini?</h3>
-              <p className="text-sm text-base-content/75">
+              <p className="text-sm text-muted">
                 Akun <span className="font-medium text-base-content">{user.name}</span> ({user.email}) dan {user.posts_count} post miliknya akan dihapus permanen.
               </p>
               <FormAlert message={deletion.state.message} />

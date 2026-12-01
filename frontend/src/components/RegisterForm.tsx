@@ -38,7 +38,7 @@ export function RegisterForm({ turnstileSiteKey }: { turnstileSiteKey?: string }
           defaultValue={state.values?.name}
           aria-invalid={Boolean(errors.name) || undefined}
           aria-describedby={errors.name ? 'name-error' : undefined}
-          className={`input w-full ${errors.name ? 'input-error' : ''}`}
+          className={`input h-11 w-full ${errors.name ? 'input-error' : ''}`}
         />
         <FieldError id="name-error" messages={errors.name} />
       </div>
@@ -56,7 +56,7 @@ export function RegisterForm({ turnstileSiteKey }: { turnstileSiteKey?: string }
           placeholder="nama@contoh.com"
           aria-invalid={Boolean(errors.email) || undefined}
           aria-describedby={errors.email ? 'email-error' : 'email-hint'}
-          className={`input w-full ${errors.email ? 'input-error' : ''}`}
+          className={`input h-11 w-full ${errors.email ? 'input-error' : ''}`}
         />
         {errors.email ? <FieldError id="email-error" messages={errors.email} /> : <p id="email-hint" className="label">Tautan verifikasi akan dikirim ke email ini.</p>}
       </div>
@@ -109,7 +109,7 @@ export function RegisterForm({ turnstileSiteKey }: { turnstileSiteKey?: string }
 
       <SubmitButton pending={pending} disabled={!canSubmit} label="Buat akun" pendingLabel="Membuat akun…" className="w-full" />
       {!canSubmit && !pending && (
-        <p className="text-center text-xs text-base-content/55">
+        <p className="text-center text-xs text-muted">
           {!strongEnough ? 'Lengkapi syarat kata sandi di atas.' : matchState !== 'match' ? 'Pastikan kedua kata sandi cocok.' : 'Selesaikan verifikasi keamanan.'}
         </p>
       )}

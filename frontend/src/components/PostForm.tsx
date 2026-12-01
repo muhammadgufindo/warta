@@ -54,7 +54,7 @@ export function PostForm({ action, initial, submitLabel, cancelHref }: Props) {
           placeholder="Judul yang ringkas dan jelas"
           aria-invalid={Boolean(errors.title) || undefined}
           aria-describedby={errors.title ? 'title-error' : 'title-count'}
-          className={`input w-full ${errors.title ? 'input-error' : ''}`}
+          className={`input h-11 w-full ${errors.title ? 'input-error' : ''}`}
         />
         <div className="flex items-start justify-between gap-3">
           <FieldError id="title-error" messages={errors.title} />

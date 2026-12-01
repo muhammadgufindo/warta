@@ -202,7 +202,7 @@ codes = [req("POST", "/api/login", {"email": "ratelimit@warta.local", "password"
 check(f"login rate limit -> 429 ({codes})", 429 in codes, codes)
 s, j = req("POST", "/api/email/resend", {"email": "nobody@warta.local"}); check("resend is generic 200", s == 200, (s, j))
 
-s, body, h = req("GET", "/login", raw=True); check("frontend /login 200", s == 200 and b"Masuk ke Warta" in body, s)
+s, body, h = req("GET", "/login", raw=True); check("frontend /login 200", s == 200 and b"Selamat datang kembali" in body, s)
 check("CSP header present", "Content-Security-Policy" in h, list(h.keys()))
 s, body, h = req("GET", "/logs?source=api", raw=True); check("public /logs 200 with entries", s == 200 and b"http.request" in body, s)
 check("logs page never shows tokens", demo.encode() not in body and admin.encode() not in body and verify_token.encode() not in body)

@@ -2,8 +2,9 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 const TOKEN_COOKIE = 'warta_token';
 const GUEST_ONLY = new Set(['/login', '/register']);
-// Readable with or without a session.
-const PUBLIC = new Set(['/logs', '/verify-email']);
+// Only these paths need a session. Every other path renders normally, so an unknown URL gets
+// a real 404 instead of a redirect to the sign-in page.
+const PRIVATE = /^\/(?:$|posts(?:\/|$)|admin(?:\/|$))/;
 
 /**
  * Optimistic routing only: redirects by cookie presence and tags each request with a
@@ -13,10 +14,7 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const hasToken = request.cookies.has(TOKEN_COOKIE);
 
-  if (PUBLIC.has(pathname)) {
-    return NextResponse.next();
-  }
-  if (!hasToken && !GUEST_ONLY.has(pathname)) {
+  if (!hasToken && PRIVATE.test(pathname)) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
   if (hasToken && GUEST_ONLY.has(pathname)) {
@@ -29,5 +27,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.svg|visuals/|media/|session/expired|api/|up$|version$).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.svg|opengraph-image|media/|session/expired|api/|up$|version$).*)'],
 };

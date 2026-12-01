@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ $mailSubject }}</title>
 </head>
-<body style="margin:0;background:#f1f5f4;font-family:Manrope,Segoe UI,Helvetica,Arial,sans-serif;color:#13201f;">
+<body style="margin:0;background:#f1f5f4;font-family:Geist,Segoe UI,Helvetica,Arial,sans-serif;color:#13201f;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f4;padding:32px 16px;">
   <tr><td align="center">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border:1px solid #dce5e3;border-radius:12px;">
-      <tr><td style="background:#0b5563;border-radius:12px 12px 0 0;padding:18px 28px;color:#f1f7f6;font-size:18px;font-weight:700;">Warta</td></tr>
+      <tr><td style="background:#0b5563;border-radius:12px 12px 0 0;padding:18px 28px;color:#f1f7f6;font-family:Georgia,serif;font-size:26px;font-weight:400;">Warta</td></tr>
       <tr><td style="padding:28px;">
         <h1 style="margin:0 0 16px;font-size:20px;line-height:1.35;">{{ $heading }}</h1>
         @foreach ($lines as $line)

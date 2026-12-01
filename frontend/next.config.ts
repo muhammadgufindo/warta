@@ -5,12 +5,13 @@ const isProduction = process.env.NODE_ENV === 'production';
 // Next.js needs inline scripts for hydration; everything else is limited to this origin.
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com${isProduction ? '' : " 'unsafe-eval'"}`,
+  // Cloudflare injects its Web Analytics beacon at the edge; Turnstile runs from challenges.cloudflare.com.
+  `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://static.cloudflareinsights.com${isProduction ? '' : " 'unsafe-eval'"}`,
   'frame-src https://challenges.cloudflare.com',
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  "connect-src 'self'",
+  "connect-src 'self' https://cloudflareinsights.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

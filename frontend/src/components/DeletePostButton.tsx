@@ -23,7 +23,7 @@ export function DeletePostButton({ id, title, compact = false }: { id: string; t
       <dialog ref={dialog} className="modal" aria-labelledby={titleId}>
         <div className="modal-box space-y-4">
           <h3 id={titleId} className="text-lg font-semibold">Hapus post ini?</h3>
-          <p className="text-sm text-base-content/75">
+          <p className="text-sm text-muted">
             &ldquo;<span className="font-medium text-base-content">{title}</span>&rdquo; akan dihapus permanen beserta gambarnya. Aksi ini tidak dapat dibatalkan.
           </p>
           <FormAlert message={state.message} />

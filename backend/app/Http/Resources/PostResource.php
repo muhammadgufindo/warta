@@ -13,13 +13,27 @@ use Illuminate\Support\Facades\Gate;
  */
 class PostResource extends JsonResource
 {
+    // The list query returns the first 200 characters; end on a whole word with an ellipsis.
+    private static function excerpt(string $text): string
+    {
+        $text = trim((string) preg_replace('/\s+/u', ' ', $text));
+
+        if (mb_strlen($text) < 200) {
+            return $text;
+        }
+
+        $cut = mb_substr($text, 0, (int) mb_strrpos($text, ' ') ?: 200);
+
+        return rtrim($cut, " ,.;:-–—").'…';
+    }
+
     public function toArray(Request $request): array
     {
         return [
             'id' => $this->id,
             'title' => $this->title,
             // Lists carry a short excerpt; the detail, create, and update responses carry the body.
-            'excerpt' => $this->whenHas('excerpt'),
+            'excerpt' => $this->whenHas('excerpt', fn (string $excerpt) => self::excerpt($excerpt)),
             'body' => $this->whenHas('body'),
             'image' => PostImage::urls($this->image_path),
             'author' => [

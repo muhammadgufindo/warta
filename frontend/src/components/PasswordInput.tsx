@@ -21,7 +21,7 @@ export function PasswordInput({ id, name, autoComplete, invalid, describedBy, mi
   const toneClass = invalid || tone === 'error' ? 'input-error' : tone === 'success' ? 'input-success' : '';
 
   return (
-    <label className={`input w-full ${toneClass}`}>
+    <label className={`input h-11 w-full ${toneClass}`}>
       <input
         id={id}
         name={name}

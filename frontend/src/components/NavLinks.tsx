@@ -20,25 +20,30 @@ export function NavLinks({ permissions }: { permissions: string[] }) {
   }
 
   return (
-    <ul className="menu w-full gap-1 p-0">
-      {links.filter((link) => !link.permission || permissions.includes(link.permission)).map((link) => {
-        const active = link.exact
-          ? pathname === link.href
-          : pathname === link.href || (pathname.startsWith(`${link.href}/`) && pathname !== '/posts/new');
-        return (
-          <li key={link.href}>
-            <Link
-              href={link.href}
-              onClick={closeDrawer}
-              aria-current={active ? 'page' : undefined}
-              className={active ? 'bg-primary-content/15 font-semibold dark:bg-primary/15 dark:text-primary' : 'hover:bg-primary-content/10 dark:hover:bg-base-content/10'}
-            >
-              <Icon name={link.icon} />
-              {link.label}
-            </Link>
-          </li>
-        );
-      })}
+    <ul className="space-y-1">
+      {links
+        .filter((link) => !link.permission || permissions.includes(link.permission))
+        .map((link) => {
+          const active = link.exact
+            ? pathname === link.href
+            : pathname === link.href || (pathname.startsWith(`${link.href}/`) && pathname !== '/posts/new');
+          return (
+            <li key={link.href}>
+              <Link
+                href={link.href}
+                onClick={closeDrawer}
+                aria-current={active ? 'page' : undefined}
+                className={`relative flex items-center gap-3 rounded-field px-3 py-2.5 text-[15px] transition-colors ${
+                  active ? 'bg-primary/10 font-medium text-primary' : 'text-ink hover:bg-base-200'
+                }`}
+              >
+                {active && <span className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-primary" aria-hidden="true" />}
+                <Icon name={link.icon} />
+                {link.label}
+              </Link>
+            </li>
+          );
+        })}
     </ul>
   );
 }

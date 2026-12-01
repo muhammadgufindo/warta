@@ -156,24 +156,25 @@ Jangan menambah folder atau layer tanpa kebutuhan nyata.
 - Gambar dikompres di browser (`lib/image.ts`: maks. 1600 px, WebP/JPEG) sebelum dikirim.
 - Semua UI data punya loading, empty, error, success. Hapus wajib konfirmasi `modal`.
 - Isi post dirender sebagai teks (escape React); dilarang `dangerouslySetInnerHTML`.
-- Responsive mulai 360 px, keyboard-friendly, light dan dark mode.
+- Responsive mulai 360 px, keyboard-friendly, light mode saja.
 
 ## UI dan design system
 
-Pola layout mengikuti Gazpro (login split screen, sidebar + topbar + dropdown akun) yang
-diterjemahkan ke DaisyUI; warna, font, dan gambar Gazpro tidak dipakai.
+Arah visual **editorial** ("Warta" = berita): halaman masuk seperti halaman depan surat kabar
+(edisi bertanggal, wordmark serif besar, contoh judul), daftar post seperti indeks redaksi.
+Pola layout mengikuti Gazpro (split screen, sidebar app shell) yang diterjemahkan ke DaisyUI.
 
-| Token | Light | Dark |
-| --- | --- | --- |
-| primary | `#0B5563` Deep Teal | `#5EC2C6` |
-| accent | `#8E3B6E` Plum | `#E39AC6` |
-| base-100 / 200 / 300 | `#FFFFFF` / `#F1F5F4` / `#DCE5E3` | `#0E1A1C` / `#13242A` / `#1F3439` |
-| base-content | `#13201F` | `#E3ECEA` |
-
-- Tema didefinisikan sekali di `globals.css` (`warta`, `warta-dark`); jangan hardcode hex.
-- Font Manrope via `next/font`. Ikon inline SVG (`components/Icon.tsx`).
-- Visual login: SVG sendiri `public/visuals/auth-pattern.svg`. Tidak ada aset/brand pihak lain.
-- Tenang dan compact: tanpa glassmorphism, glow, shadow berat; satu `h1` per halaman.
+- **Light mode saja** (`data-theme="warta"`, `color-scheme: light`); tidak ada tema gelap.
+- Font via `next/font`: **Instrument Serif** (wordmark, judul halaman, judul post),
+  **Geist** (UI dan isi), **Geist Mono** (tanggal, angka, meta).
+- Token: primary `#0B5563`, accent `#8E3B6E`, ink `#10201F`, paper `#F7F8F6`, base-200
+  `#F3F5F4`, base-300 `#DFE6E4`, `--color-muted` `#58625F` untuk semua teks sekunder (lolos
+  AA 4,5:1). Jangan memakai `text-base-content/xx` untuk teks; pakai `text-muted`.
+- Interaksi terlihat: tombol primary menggelap + naik 1 px, link bergaris bawah yang menebal,
+  baris daftar ter-highlight. Gerak halus `animate-rise` dimatikan saat reduced motion.
+- Skip link di setiap shell; tombol menu ponsel adalah `<button>`; akun ada di sidebar (bukan
+  dropdown); Turnstile punya tinggi tetap 65 px.
+- Tanpa aset raster/brand pihak lain; gambar OG digenerate `app/opengraph-image.tsx`.
 
 ## Gambar
 

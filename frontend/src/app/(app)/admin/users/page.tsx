@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Icon } from '@/components/Icon';
+import { PageHeader } from '@/components/PageHeader';
 import { UserActions } from '@/components/UserActions';
 import { apiOrFail } from '@/lib/api';
 import { formatDate } from '@/lib/format';
@@ -42,13 +43,11 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const href = (next: { status?: Tab; page?: number }) => `/admin/users?status=${next.status ?? tab}&page=${next.page ?? 1}`;
 
   return (
-    <section className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Pengguna</h1>
-        <p className="text-sm text-base-content/70">Setujui pendaftar yang sudah memverifikasi email, atau hapus akun beserta seluruh post-nya.</p>
-      </header>
+    <section className="space-y-8">
+      <PageHeader kicker={`${meta.total} akun · ${TABS[tab].toLowerCase()}`} title="Pengguna" />
+      <p className="-mt-4 text-sm text-muted">Setujui pendaftar yang sudah memverifikasi email, atau hapus akun beserta seluruh post-nya.</p>
 
-      <div role="tablist" className="tabs tabs-box tabs-sm w-fit max-w-full overflow-x-auto">
+      <div role="tablist" className="tabs tabs-box tabs-sm w-full flex-nowrap overflow-x-auto sm:w-fit">
         {(Object.keys(TABS) as Tab[]).map((key) => (
           <Link key={key} role="tab" href={href({ status: key })} aria-selected={key === tab} className={`tab whitespace-nowrap ${key === tab ? 'tab-active' : ''}`}>
             {TABS[key]}
@@ -60,7 +59,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         <div className="flex flex-col items-center gap-2 rounded-box border border-dashed border-base-300 bg-base-100 px-6 py-14 text-center">
           <Icon name="user" className="size-8 text-base-content/40" />
           <h2 className="font-semibold">Tidak ada pengguna</h2>
-          <p className="text-sm text-base-content/70">Belum ada akun dengan status “{TABS[tab]}”.</p>
+          <p className="text-sm text-muted">Belum ada akun dengan status “{TABS[tab]}”.</p>
         </div>
       ) : (
         <div className="overflow-x-auto rounded-box border border-base-300 bg-base-100">
@@ -79,13 +78,13 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 <tr key={user.id}>
                   <td>
                     <div className="font-medium">{user.name}</div>
-                    <div className="text-xs text-base-content/60 break-all">{user.email}</div>
+                    <div className="text-xs text-muted break-all">{user.email}</div>
                     {user.role === 'admin' && <span className="badge badge-accent badge-soft badge-xs mt-1">Admin</span>}
                   </td>
                   <td>
                     <span className={`badge badge-soft badge-sm whitespace-nowrap ${STATUS[user.status].badge}`}>{STATUS[user.status].label}</span>
                   </td>
-                  <td className="hidden whitespace-nowrap text-sm md:table-cell">{formatDate(user.created_at)}</td>
+                  <td className="hidden whitespace-nowrap font-mono text-xs md:table-cell">{formatDate(user.created_at)}</td>
                   <td className="hidden text-right tabular-nums sm:table-cell">{user.posts_count}</td>
                   <td>
                     <UserActions user={user} />
@@ -99,7 +98,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
 
       {meta.last_page > 1 && (
         <nav aria-label="Navigasi halaman" className="flex items-center justify-between gap-3">
-          <p className="text-sm text-base-content/70">Menampilkan {meta.from}–{meta.to} dari {meta.total}</p>
+          <p className="text-sm text-muted">Menampilkan {meta.from}–{meta.to} dari {meta.total}</p>
           <div className="join">
             <Link href={href({ page: Math.max(1, meta.current_page - 1) })} className={`join-item btn btn-sm ${meta.current_page <= 1 ? 'btn-disabled' : ''}`} aria-label="Halaman sebelumnya">
               <Icon name="back" />

@@ -12,32 +12,37 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ status?:
 
 export const metadata: Metadata = { title: 'Detail post' };
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export default async function PostPage({ params, searchParams }: Props) {
   const { id } = await params;
   const { status } = await searchParams;
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+  if (!UUID.test(id)) {
     notFound();
   }
   const { data: post } = await apiOrFail<{ data: Post }>(`/api/posts/${id}`);
   const edited = post.updated_at !== post.created_at;
+  const minutes = Math.max(1, Math.round((post.body ?? '').split(/\s+/).length / 200));
 
   return (
-    <article className="space-y-6">
-      <Link href="/posts" className="btn btn-ghost btn-sm -ml-3">
+    <article className="mx-auto max-w-2xl space-y-8">
+      <Link href="/posts" className="link-warta inline-flex items-center gap-1 py-1 text-sm text-muted">
         <Icon name="back" />
         Semua post
       </Link>
 
       <StatusAlert status={status} />
 
-      <header className="space-y-3">
-        <h1 className="break-words text-2xl font-semibold leading-tight tracking-tight md:text-3xl">{post.title}</h1>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-base-content/70">
-          <span className="font-medium text-base-content">{post.author.name}</span>
+      <header className="space-y-4 border-b border-base-300 pb-6">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-muted">
+          <span>{post.author.name}</span>
           <span aria-hidden="true">·</span>
           <time dateTime={post.created_at}>{formatDate(post.created_at)}</time>
-          {edited && <span className="text-base-content/50">(diubah {formatDate(post.updated_at)})</span>}
-        </div>
+          <span aria-hidden="true">·</span>
+          <span>{minutes} menit baca</span>
+          {edited && <span>(diubah {formatDate(post.updated_at)})</span>}
+        </p>
+        <h1 className="break-words font-serif text-[2.75rem] leading-[1.05] tracking-tight sm:text-6xl">{post.title}</h1>
         {(post.can.update || post.can.delete) && (
           <div className="flex flex-wrap gap-2">
             {post.can.update && (
@@ -58,7 +63,7 @@ export default async function PostPage({ params, searchParams }: Props) {
         </figure>
       )}
 
-      <div className="whitespace-pre-line break-words rounded-box border border-base-300 bg-base-100 p-5 leading-relaxed sm:p-6">{post.body}</div>
+      <div className="whitespace-pre-line break-words text-[17px] leading-8 text-ink">{post.body}</div>
     </article>
   );
 }

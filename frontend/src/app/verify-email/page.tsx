@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Icon } from '@/components/Icon';
-import { Logo } from '@/components/Logo';
+import { Wordmark } from '@/components/Wordmark';
 import { api } from '@/lib/api';
 
 export const metadata: Metadata = { title: 'Verifikasi email' };
@@ -16,17 +16,17 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
   const active = verified && result.body.data.status === 'active';
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-base-200 px-4">
-      <div className="w-full max-w-md space-y-5 rounded-box border border-base-300 bg-base-100 p-6 text-center sm:p-8">
-        <div className="flex justify-center text-primary">
-          <Logo className="size-10" />
+    <main className="grid min-h-dvh place-items-center bg-[var(--color-paper)] px-4">
+      <div className="animate-rise w-full max-w-md space-y-5 rounded-box border border-base-300 bg-base-100 p-6 text-center sm:p-8">
+        <div className="text-primary">
+          <Wordmark className="text-5xl" />
         </div>
         <div className={`mx-auto grid size-12 place-items-center rounded-full ${verified ? 'bg-success/15 text-success' : 'bg-error/15 text-error'}`}>
           <Icon name={verified ? 'check' : 'alert'} className="size-6" />
         </div>
         <div className="space-y-2">
-          <h1 className="text-xl font-semibold tracking-tight">{verified ? 'Email terverifikasi' : 'Verifikasi gagal'}</h1>
-          <p className="text-sm text-base-content/70">
+          <h1 className="font-serif text-4xl leading-none">{verified ? 'Email terverifikasi' : 'Verifikasi gagal'}</h1>
+          <p className="text-sm text-muted">
             {verified
               ? active
                 ? 'Akun Anda sudah aktif. Silakan masuk.'
