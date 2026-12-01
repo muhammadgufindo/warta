@@ -1,0 +1,201 @@
+# Runs the whole stack: docker compose --env-file .env up -d --build
+# Open http://localhost:8080 (UI) and http://localhost:8080/api (REST API).
+# Caddy is the single entry point; the other services are only reachable inside the network.
+
+name: warta
+
+x-defaults: &defaults
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  mariadb:
+    <<: *defaults
+    image: mariadb:11.8
+    environment:
+      MARIADB_DATABASE: warta
+      MARIADB_USER: warta
+      MARIADB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env}
+      MARIADB_AUTO_UPGRADE: "1"
+    # Small footprint: this app needs few connections and a small buffer pool.
+    command:
+      - --innodb-buffer-pool-size=96M
+      - --max-connections=40
+      - --performance-schema=OFF
+      - --skip-name-resolve
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      start_period: 20s
+      retries: 20
+    mem_limit: 320m
+    cpus: 0.5
+    pids_limit: 100
+
+  redis:
+    <<: *defaults
+    image: redis:7.4-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+    # Sessions carry a TTL, so volatile-lru only ever evicts expiring keys.
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes --save '' --maxmemory 96mb --maxmemory-policy volatile-lru"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 128m
+    cpus: 0.25
+    pids_limit: 32
+
+  backend:
+    <<: *defaults
+    build: ./backend
+    environment:
+      APP_NAME: Warta
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:?set APP_KEY in .env}
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      APP_LOCALE: id
+      APP_FALLBACK_LOCALE: en
+      LOG_CHANNEL: stack
+      LOG_STACK: stdout,daily
+      LOG_LEVEL: info
+      LOG_DAILY_DAYS: ${LOG_DAILY_DAYS:-14}
+      DB_CONNECTION: mariadb
+      DB_HOST: mariadb
+      DB_PORT: 3306
+      DB_DATABASE: warta
+      DB_USERNAME: warta
+      DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_CLIENT: phpredis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_PREFIX: "warta:"
+      CACHE_STORE: redis
+      CACHE_PREFIX: "cache:"
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      AUTH_TOKEN_TTL: ${AUTH_TOKEN_TTL:-86400}
+      POSTS_CACHE_TTL: ${POSTS_CACHE_TTL:-300}
+      MEDIA_URL: /media/posts
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+      # Local: Mailpit (profile "local"). Production: the Mailu SMTP account from .env.
+      MAIL_MAILER: ${MAIL_MAILER:-smtp}
+      MAIL_LOG_CHANNEL: stdout
+      MAIL_SCHEME: ${MAIL_SCHEME:-smtp}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-noreply@anaverse.biz.id}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Warta}
+      FRONTEND_URL: ${APP_URL:-http://localhost:8080}
+      RUN_MIGRATIONS: "true"
+      ADMIN_NAME: ${ADMIN_NAME:-Administrator}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      SEED_DEMO: ${SEED_DEMO:-false}
+      DEMO_NAME: ${DEMO_NAME:-Demo Member}
+      DEMO_EMAIL: ${DEMO_EMAIL:-}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - media:/var/www/html/storage/app/public
+      - api_logs:/var/www/html/storage/logs
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
+      interval: 10s
+      timeout: 3s
+      start_period: 30s
+      retries: 10
+    mem_limit: 384m
+    cpus: 1.0
+    pids_limit: 64
+
+  frontend:
+    <<: *defaults
+    build: ./frontend
+    environment:
+      API_BASE_URL: http://caddy
+      API_LOG_DIR: /srv/logs/api
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+      LOG_DAILY_DAYS: ${LOG_DAILY_DAYS:-14}
+      # Set to true when the site is served over HTTPS.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    volumes:
+      - web_logs:/app/logs
+      - api_logs:/srv/logs/api:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 10
+    mem_limit: 256m
+    cpus: 0.75
+    pids_limit: 64
+
+  # Local only (COMPOSE_PROFILES=local): catches outgoing email, inbox at http://localhost:8025.
+  mailpit:
+    <<: *defaults
+    image: axllent/mailpit:v1.27
+    profiles: ["local"]
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+      MP_MAX_MESSAGES: "500"
+    ports:
+      - "${MAILPIT_BIND:-127.0.0.1:8025}:8025"
+    mem_limit: 64m
+    cpus: 0.25
+    pids_limit: 32
+
+  caddy:
+    <<: *defaults
+    image: caddy:2.10-alpine
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    ports:
+      - "${WARTA_HTTP_BIND:-127.0.0.1:8080}:80"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - media:/srv/media:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/up >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    mem_limit: 64m
+    cpus: 0.25
+    pids_limit: 32
+
+volumes:
+  mariadb_data:
+  redis_data:
+  media:
+  api_logs:
+  web_logs:

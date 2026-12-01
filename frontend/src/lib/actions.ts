@@ -1,0 +1,162 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { api } from './api';
+import { clearToken, setToken } from './session';
+import type { AuthPayload, FormState, Post } from './types';
+
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+
+function text(formData: FormData, key: string): string {
+  const value = formData.get(key);
+  return typeof value === 'string' ? value : '';
+}
+
+function fail(result: { status: number; message: string; code?: string; errors: Record<string, string[]> }, values: Record<string, string>): FormState {
+  if (result.status === 401) {
+    redirect('/session/expired');
+  }
+  return { message: result.message, code: result.code, errors: result.errors, values };
+}
+
+export async function login(_: FormState, formData: FormData): Promise<FormState> {
+  const values = { email: text(formData, 'email').trim() };
+  const result = await api<{ data: AuthPayload }>('/api/login', {
+    method: 'POST',
+    auth: false,
+    body: { ...values, password: text(formData, 'password'), turnstile_token: text(formData, 'turnstile_token') },
+  });
+
+  if (!result.ok) {
+    return { message: result.message, code: result.code, errors: result.errors, values };
+  }
+
+  await setToken(result.body.data.token, result.body.data.expires_in);
+  redirect('/posts');
+}
+
+export async function register(_: FormState, formData: FormData): Promise<FormState> {
+  const values = { name: text(formData, 'name').trim(), email: text(formData, 'email').trim() };
+  const result = await api('/api/register', {
+    method: 'POST',
+    auth: false,
+    body: {
+      ...values,
+      password: text(formData, 'password'),
+      password_confirmation: text(formData, 'password_confirmation'),
+      turnstile_token: text(formData, 'turnstile_token'),
+    },
+  });
+
+  if (!result.ok) {
+    return { message: result.message, errors: result.errors, values };
+  }
+
+  redirect('/login?status=registered');
+}
+
+export async function resendVerification(_: FormState, formData: FormData): Promise<FormState> {
+  const email = text(formData, 'email').trim();
+  const result = await api('/api/email/resend', { method: 'POST', auth: false, body: { email } });
+
+  if (!result.ok) {
+    return { message: result.message, errors: result.errors, values: { email } };
+  }
+  return { success: 'Jika akun masih perlu verifikasi, email baru sudah dikirim. Cek juga folder spam.', values: { email } };
+}
+
+export async function logout(): Promise<void> {
+  // The session is removed locally even if the API is unreachable.
+  await api('/api/logout', { method: 'POST' });
+  await clearToken();
+  redirect('/login?status=logged-out');
+}
+
+/**
+ * Builds the multipart body for Laravel. Only known fields are forwarded.
+ */
+function postBody(formData: FormData): { body: FormData; values: Record<string, string>; error?: FormState } {
+  const values = { title: text(formData, 'title'), body: text(formData, 'body') };
+  const body = new FormData();
+  body.set('title', values.title);
+  body.set('body', values.body);
+
+  const image = formData.get('image');
+  if (image instanceof File && image.size > 0) {
+    if (image.size > MAX_IMAGE_BYTES) {
+      return { body, values, error: { message: 'Data yang dikirim tidak valid.', errors: { image: ['Gambar maksimal 4 MB.'] }, values } };
+    }
+    body.set('image', image, image.name);
+  }
+
+  if (text(formData, 'remove_image') === '1') {
+    body.set('remove_image', '1');
+  }
+
+  return { body, values };
+}
+
+export async function createPost(_: FormState, formData: FormData): Promise<FormState> {
+  const { body, values, error } = postBody(formData);
+  if (error) {
+    return error;
+  }
+
+  const result = await api<{ data: Post }>('/api/posts', { method: 'POST', body });
+  if (!result.ok) {
+    return fail(result, values);
+  }
+
+  revalidatePath('/posts');
+  redirect(`/posts/${result.body.data.id}?status=created`);
+}
+
+export async function updatePost(id: string, _: FormState, formData: FormData): Promise<FormState> {
+  const { body, values, error } = postBody(formData);
+  if (error) {
+    return error;
+  }
+
+  // PHP does not parse multipart PUT bodies, so the method is spoofed for Laravel.
+  body.set('_method', 'PUT');
+
+  const result = await api<{ data: Post }>(`/api/posts/${id}`, { method: 'POST', body });
+  if (!result.ok) {
+    return fail(result, values);
+  }
+
+  revalidatePath('/posts');
+  redirect(`/posts/${id}?status=updated`);
+}
+
+export async function deletePost(id: string, _state: FormState, _formData: FormData): Promise<FormState> {
+  const result = await api(`/api/posts/${id}`, { method: 'DELETE' });
+  if (!result.ok) {
+    return fail(result, {});
+  }
+
+  revalidatePath('/posts');
+  redirect('/posts?status=deleted');
+}
+
+export async function approveUser(id: string, _state: FormState, _formData: FormData): Promise<FormState> {
+  const result = await api(`/api/admin/users/${id}/approve`, { method: 'POST' });
+  if (!result.ok) {
+    return fail(result, {});
+  }
+
+  revalidatePath('/admin/users');
+  return { success: 'Pengguna disetujui dan sudah diberi tahu lewat email.' };
+}
+
+export async function deleteUser(id: string, _state: FormState, _formData: FormData): Promise<FormState> {
+  const result = await api(`/api/admin/users/${id}`, { method: 'DELETE' });
+  if (!result.ok) {
+    return fail(result, {});
+  }
+
+  revalidatePath('/admin/users');
+  revalidatePath('/posts');
+  return { success: 'Pengguna dan seluruh post-nya sudah dihapus.' };
+}

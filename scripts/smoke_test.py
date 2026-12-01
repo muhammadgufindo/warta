@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""End-to-end checks against a running Warta stack: real MariaDB, Redis, Mailpit; no mocks.
+
+Usage (local stack from compose.yaml with COMPOSE_PROFILES=local):
+    python3 scripts/smoke_test.py http://127.0.0.1:8080 warta .env http://127.0.0.1:8025
+
+It registers, verifies, approves, and deletes a throwaway account, creates and deletes posts,
+counts SQL queries through the MariaDB general log, and inspects Redis keys. Takes ~2 minutes
+because it waits for the login rate-limit window once.
+"""
+import json, os, re, urllib.parse, subprocess, sys, time, uuid, zlib, struct, urllib.request, urllib.error
+
+BASE = sys.argv[1]
+PROJECT = sys.argv[2]
+ENVFILE = sys.argv[3]
+results = []
+
+def req(method, path, body=None, token=None, files=None, headers=None, raw=False):
+    h = {"Accept": "application/json"}
+    if headers: h.update(headers)
+    data = None
+    if token: h["Authorization"] = "Bearer " + token
+    if files is not None:
+        boundary = "----warta" + uuid.uuid4().hex
+        parts = []
+        for k, v in (body or {}).items():
+            parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
+        for k, (name, content, ctype) in files.items():
+            parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"; filename="{name}"\r\nContent-Type: {ctype}\r\n\r\n'.encode() + content + b"\r\n")
+        parts.append(f"--{boundary}--\r\n".encode())
+        data = b"".join(parts)
+        h["Content-Type"] = "multipart/form-data; boundary=" + boundary
+    elif body is not None:
+        data = json.dumps(body).encode(); h["Content-Type"] = "application/json"
+    r = urllib.request.Request(BASE + path, data=data, method=method, headers=h)
+    try:
+        with urllib.request.urlopen(r, timeout=30) as resp:
+            content = resp.read(); status = resp.status; rh = resp.headers
+    except urllib.error.HTTPError as e:
+        content = e.read(); status = e.code; rh = e.headers
+    if raw: return status, content, rh
+    try: js = json.loads(content or b"null")
+    except Exception: js = {"_raw": content[:200].decode(errors="replace")}
+    return status, js
+
+def check(name, cond, detail=""):
+    results.append((name, bool(cond)))
+    print(("PASS " if cond else "FAIL ") + name + ("" if cond else f"  -> {detail}"), flush=True)
+
+def compose(*args):
+    return subprocess.run(["docker", "compose", "-p", PROJECT, "--env-file", ENVFILE, *args], capture_output=True, text=True).stdout
+
+def sql(query):
+    pw = [l.split("=",1)[1] for l in open(ENVFILE) if l.startswith("DB_ROOT_PASSWORD=")][0].strip()
+    return compose("exec", "-T", "-e", "MYSQL_PWD=" + pw, "mariadb", "mariadb", "-uroot", "-N", "-B", "warta", "-e", query)
+
+def png(w, h):
+    # Photo-like noise so the PNG does not compress trivially.
+    raw = b"".join(b"\x00" + bytes(v for x in range(w) for v in ((x * 7 + y * 3 + (x * y) % 13) % 256, (x * 3 + (y * 31) % 17) % 256, (y * 5 + (x * 11) % 7) % 256)) for y in range(h))
+    def chunk(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+
+env = dict(l.strip().split("=", 1) for l in open(ENVFILE) if "=" in l and not l.startswith("#"))
+
+s, _ = req("GET", "/up"); check("health /up 200", s == 200, s)
+s, j = req("GET", "/api/posts"); check("posts without token -> 401 JSON", s == 401 and "message" in j, (s, j))
+s, j = req("GET", "/api/posts", token="x" * 43); check("invalid token -> 401", s == 401, s)
+
+email = f"tester{int(time.time())}@warta.local"
+s, j = req("POST", "/api/register", {"name": "", "email": "bukan-email", "password": "abc", "password_confirmation": "xyz"})
+check("register invalid -> 422 with field errors", s == 422 and {"name", "email", "password"} <= set(j.get("errors", {})), (s, j))
+check("validation messages in Indonesian", "wajib" in json.dumps(j.get("errors", {})), j.get("errors"))
+s, j = req("POST", "/api/register", {"name": "Tester", "email": email, "password": "lowercase1", "password_confirmation": "lowercase1"})
+check("weak password (no uppercase) -> 422", s == 422 and "password" in j.get("errors", {}), (s, j))
+s, j = req("POST", "/api/register", {"name": "Tester", "email": email.upper(), "password": "Rahasia123", "password_confirmation": "Rahasia123", "role": "admin"})
+check("register -> 201 unverified, no token", s == 201 and j["data"]["status"] == "unverified" and "token" not in json.dumps(j), (s, j))
+new_id = j.get("data", {}).get("id", "")
+check("user id is UUID", re.fullmatch(r"[0-9a-f-]{36}", new_id or ""), new_id)
+check("email normalized to lowercase", j.get("data", {}).get("email") == email, j)
+check("role from request ignored (member)", sql(f"select r.code from users u join roles r on r.id=u.role_id where u.id='{new_id}'").strip() == "member")
+s, j = req("POST", "/api/register", {"name": "Tester", "email": email, "password": "Rahasia123", "password_confirmation": "Rahasia123"})
+check("duplicate email -> 422", s == 422 and "email" in j.get("errors", {}), (s, j))
+
+s, j = req("POST", "/api/login", {"email": email, "password": "Salah12345"})
+check("wrong password -> 422 generic", s == 422 and "salah" in json.dumps(j).lower(), (s, j))
+s, j = req("POST", "/api/login", {"email": email, "password": "Rahasia123"})
+check("unverified login -> 403 EMAIL_NOT_VERIFIED", s == 403 and j.get("code") == "EMAIL_NOT_VERIFIED", (s, j))
+
+MAILPIT = sys.argv[4]
+def inbox_tokens(address):
+    for _ in range(20):
+        with urllib.request.urlopen(MAILPIT + "/api/v1/search?query=" + urllib.parse.quote("to:" + address), timeout=10) as r:
+            msgs = json.load(r)["messages"]
+        if msgs:
+            with urllib.request.urlopen(MAILPIT + "/api/v1/message/" + msgs[0]["ID"], timeout=10) as r:
+                m = json.load(r)
+            return m, re.findall(r"verify-email\?token=([A-Za-z0-9_-]{43})", m["Text"] + m["HTML"])
+        time.sleep(0.5)
+    return None, []
+msg, tokens = inbox_tokens(email)
+check("verification email delivered (Mailpit)", tokens, "no email")
+check("email sent from noreply@anaverse.biz.id", msg and msg["From"]["Address"] == "noreply@anaverse.biz.id", msg and msg["From"])
+verify_token = tokens[-1] if tokens else "x"
+s, j = req("POST", "/api/email/verify", {"token": verify_token}); check("verify email -> 200 pending", s == 200 and j["data"]["status"] == "pending", (s, j))
+s, j = req("POST", "/api/email/verify", {"token": verify_token}); check("verify token single-use -> 422", s == 422, (s, j))
+print("... waiting 61s for the per-email login rate limit window", flush=True); time.sleep(61)
+s, j = req("POST", "/api/login", {"email": email, "password": "Rahasia123"})
+check("unapproved login -> 403 ACCOUNT_PENDING_APPROVAL", s == 403 and j.get("code") == "ACCOUNT_PENDING_APPROVAL", (s, j))
+
+s, j = req("POST", "/api/login", {"email": env["ADMIN_EMAIL"], "password": env["ADMIN_PASSWORD"]})
+check("admin login -> 200 token", s == 200 and len(j["data"]["token"]) == 43, (s, j))
+admin = j["data"]["token"]
+s, j = req("POST", "/api/login", {"email": env["DEMO_EMAIL"], "password": env["DEMO_PASSWORD"]})
+check("demo login -> 200", s == 200, (s, j)); demo = j["data"]["token"]; demo_id = j["data"]["user"]["id"]
+
+s, j = req("GET", "/api/admin/users?status=pending", token=demo); check("member -> admin users 403", s == 403, s)
+s, j = req("GET", "/api/admin/users?status=pending", token=admin)
+check("admin lists pending users", s == 200 and any(u["id"] == new_id for u in j["data"]), (s, j))
+s, j = req("POST", f"/api/admin/users/{new_id}/approve", token=demo); check("member cannot approve -> 403", s == 403, s)
+s, j = req("POST", f"/api/admin/users/{new_id}/approve", token=admin); check("admin approves -> 200 active", s == 200 and j["data"]["status"] == "active", (s, j))
+s, j = req("POST", "/api/login", {"email": email, "password": "Rahasia123"}); check("approved user login -> 200", s == 200, (s, j))
+tester = j["data"]["token"]
+
+s, j = req("GET", "/api/me", token=tester); check("/api/me returns member + permissions", s == 200 and j["data"]["role"] == "member" and "posts.create" in j["data"]["permissions"], (s, j))
+
+s, j = req("GET", "/api/posts", token=demo)
+check("list page 1 -> 10 items, total 12", s == 200 and len(j["data"]) == 10 and j["meta"]["total"] == 12 and j["meta"]["per_page"] == 10, (s, j.get("meta")))
+check("list items have excerpt, no body", "excerpt" in j["data"][0] and "body" not in j["data"][0], j["data"][0].keys())
+check("list newest first", j["data"][0]["created_at"] >= j["data"][-1]["created_at"])
+s, j2 = req("GET", "/api/posts?page=2", token=demo); check("list page 2 -> 2 items", s == 200 and len(j2["data"]) == 2, (s, j2.get("meta")))
+s, j3 = req("GET", "/api/posts?page=abc", token=demo); check("page=abc -> 422", s == 422, s)
+first = j["data"][0]["id"]
+s, j = req("GET", f"/api/posts/{first}", token=demo); check("detail -> 200 with body", s == 200 and "body" in j["data"], (s, j))
+s, j = req("GET", f"/api/posts/{uuid.uuid4()}", token=demo); check("unknown uuid -> 404 JSON", s == 404 and j.get("message") == "Resource not found.", (s, j))
+s, j = req("GET", "/api/posts/123", token=demo); check("non-uuid id -> 404", s == 404, s)
+
+s, j = req("POST", "/api/posts", {"title": "", "body": ""}, token=tester); check("create invalid -> 422", s == 422 and {"title", "body"} <= set(j.get("errors", {})), (s, j))
+s, j = req("POST", "/api/posts", {"title": "x" * 151, "body": "ok"}, token=tester); check("title too long -> 422", s == 422 and "title" in j.get("errors", {}), (s, j))
+s, j = req("POST", "/api/posts", {"title": "Post tester", "body": "Isi <script>alert(1)</script>", "user_id": demo_id}, token=tester)
+check("create -> 201, owner from token", s == 201 and j["data"]["author"]["id"] != demo_id and j["data"]["can"]["update"], (s, j))
+post_id = j["data"]["id"]
+s, j = req("PUT", f"/api/posts/{post_id}", {"title": "Hijack", "body": "x"}, token=demo); check("other user update -> 403", s == 403, (s, j))
+s, j = req("DELETE", f"/api/posts/{post_id}", token=demo); check("other user delete -> 403", s == 403, (s, j))
+s, j = req("PUT", f"/api/posts/{post_id}", {"title": "Hijack", "body": "x"}, token=admin); check("admin cannot edit others -> 403", s == 403, (s, j))
+s, j = req("PUT", f"/api/posts/{uuid.uuid4()}", {"title": "", "body": ""}, token=tester); check("update unknown -> 404 before 422", s == 404, s)
+s, j = req("PUT", f"/api/posts/{post_id}", {"title": "Judul baru", "body": "Isi baru"}, token=tester); check("owner update (JSON PUT) -> 200", s == 200 and j["data"]["title"] == "Judul baru", (s, j))
+s, j = req("GET", "/api/posts", token=demo); check("cache invalidated after write (13 total)", j["meta"]["total"] == 13 and j["data"][0]["id"] == post_id, j.get("meta"))
+
+s, j = req("POST", "/api/posts", {"title": "Besar", "body": "x"}, token=tester, files={"image": ("big.png", png(2400, 1600), "image/png")})
+check("body over 6 MB -> 413 JSON", s == 413 and "message" in j, (s, j))
+image = png(1400, 850)
+print(f"... test image {len(image)//1024} KB", flush=True)
+s, j = req("POST", "/api/posts", {"title": "Dengan gambar", "body": "Ada gambar"}, token=tester, files={"image": ("foto.png", image, "image/png")})
+check("create with image -> 201", s == 201 and j["data"]["image"], (s, j))
+img = j["data"].get("image") or {}
+img_post = j["data"].get("id")
+s, content, h = req("GET", img.get("url", "/x"), raw=True)
+check("image served as webp", s == 200 and h.get("Content-Type") == "image/webp" and content[:4] == b"RIFF", (s, h.get("Content-Type")))
+check(f"image compressed ({len(image)//1024} KB png -> {len(content)//1024} KB webp)", len(content) < len(image) / 3, len(content))
+s, thumb, h = req("GET", img.get("thumb_url", "/x"), raw=True); check("thumbnail served and smaller", s == 200 and len(thumb) < len(content), (s, len(thumb)))
+s, j = req("POST", "/api/posts", {"title": "Bukan gambar", "body": "x"}, token=tester, files={"image": ("x.png", b"<?php echo 1; ?>", "image/png")})
+check("fake image -> 422", s == 422 and "image" in j.get("errors", {}), (s, j))
+s, j = req("POST", "/api/posts", {"title": "SVG", "body": "x"}, token=tester, files={"image": ("x.svg", b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', "image/svg+xml")})
+check("svg upload -> 422", s == 422, (s, j))
+s, j = req("POST", f"/api/posts/{img_post}", {"_method": "PUT", "title": "Tanpa gambar", "body": "x", "remove_image": "1"}, token=tester, files={})
+check("multipart update remove_image -> image null", s == 200 and j["data"]["image"] is None, (s, j))
+s, _, _ = req("GET", img.get("url", "/x"), raw=True); check("old image file deleted", s == 404, s)
+s, body, _ = req("GET", "/media/posts/..%2f..%2fetc%2fpasswd", raw=True); check("media path traversal blocked", s in (400, 404) and b"root:" not in body, s)
+
+sql("SET GLOBAL general_log_file='/tmp/q.log'; SET GLOBAL general_log=1;")
+compose("exec", "-T", "redis", "sh", "-c", 'redis-cli -a "$REDIS_PASSWORD" --no-auth-warning -n 1 INCR warta:cache:posts:ver >/dev/null')
+time.sleep(0.3)
+before = compose("exec", "-T", "mariadb", "sh", "-c", "grep -c 'Query' /tmp/q.log || true").strip()
+req("GET", "/api/posts", token=demo); time.sleep(0.3)
+mid = compose("exec", "-T", "mariadb", "sh", "-c", "grep -c 'Query' /tmp/q.log || true").strip()
+req("GET", "/api/posts", token=demo); req("GET", "/api/me", token=demo); time.sleep(0.3)
+after = compose("exec", "-T", "mariadb", "sh", "-c", "grep -c 'Query' /tmp/q.log || true").strip()
+sql("SET GLOBAL general_log=0;")
+miss, hit = int(mid) - int(before), int(after) - int(mid)
+check(f"list cache miss uses 2 queries (got {miss})", miss == 2, miss)
+check(f"cache hit + /me use 0 queries (got {hit})", hit == 0, hit)
+
+keys = compose("exec", "-T", "redis", "sh", "-c", 'redis-cli -a "$REDIS_PASSWORD" --no-auth-warning --scan --pattern "warta:auth:session:*"')
+check("sessions stored by sha256 hash", keys and all(re.fullmatch(r"warta:auth:session:[0-9a-f]{64}", k) for k in keys.split()), keys[:200])
+check("raw token not in Redis keys", demo not in keys)
+ttl = compose("exec", "-T", "redis", "sh", "-c", f'redis-cli -a "$REDIS_PASSWORD" --no-auth-warning TTL {keys.split()[0]}').strip()
+check("session has TTL", int(ttl) > 0, ttl)
+
+s, j = req("DELETE", f"/api/posts/{post_id}", token=admin); check("admin moderation delete -> 200", s == 200, (s, j))
+s, j = req("GET", f"/api/posts/{post_id}", token=demo); check("deleted post -> 404", s == 404, s)
+s, j = req("DELETE", f"/api/admin/users/{demo_id}", token=tester); check("member cannot delete users -> 403", s == 403, s)
+admin_id = req("GET", "/api/me", token=admin)[1]["data"]["id"]
+s, j = req("DELETE", f"/api/admin/users/{admin_id}", token=admin); check("admin cannot delete self -> 403", s == 403, s)
+s, j = req("DELETE", f"/api/admin/users/{new_id}", token=admin); check("admin deletes user -> 200", s == 200, (s, j))
+s, j = req("GET", "/api/me", token=tester); check("deleted user's token revoked -> 401", s == 401, s)
+check("deleted user's posts removed", sql(f"select count(*) from posts where user_id='{new_id}'").strip() == "0")
+
+s, j = req("POST", "/api/logout", token=demo); check("logout -> 200", s == 200, s)
+s, j = req("GET", "/api/me", token=demo); check("token after logout -> 401", s == 401, s)
+
+codes = [req("POST", "/api/login", {"email": "ratelimit@warta.local", "password": "Salah12345"})[0] for _ in range(7)]
+check(f"login rate limit -> 429 ({codes})", 429 in codes, codes)
+s, j = req("POST", "/api/email/resend", {"email": "nobody@warta.local"}); check("resend is generic 200", s == 200, (s, j))
+
+s, body, h = req("GET", "/login", raw=True); check("frontend /login 200", s == 200 and b"Masuk ke Warta" in body, s)
+check("CSP header present", "Content-Security-Policy" in h, list(h.keys()))
+s, body, h = req("GET", "/logs?source=api", raw=True); check("public /logs 200 with entries", s == 200 and b"http.request" in body, s)
+check("logs page never shows tokens", demo.encode() not in body and admin.encode() not in body and verify_token.encode() not in body)
+s, body, h = req("GET", "/verify-email?token=bad", raw=True); check("verify page handles bad token", s == 200 and b"Verifikasi gagal" in body, s)
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k): return None
+try:
+    urllib.request.build_opener(NoRedirect).open(BASE + "/posts", timeout=10); red = 200
+except urllib.error.HTTPError as e: red = e.code; loc = e.headers.get("Location")
+check("/posts without cookie redirects to /login", red in (302, 307) and "/login" in (loc or ""), red)
+
+failed = [n for n, ok in results if not ok]
+print(f"\n{len(results) - len(failed)}/{len(results)} passed")
+sys.exit(1 if failed else 0)

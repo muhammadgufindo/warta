@@ -1,0 +1,12 @@
+# Production override used by deploy/ci-entrypoint.py on top of compose.yaml:
+#   docker compose -f compose.yaml -f compose.production.yaml --env-file /opt/warta/.env up --no-build
+# Images are immutable GHCR digests built by Woodpecker; nothing is built on the server.
+
+services:
+  backend:
+    image: ${BACKEND_IMAGE:?set by the deploy script}
+    pull_policy: never
+
+  frontend:
+    image: ${FRONTEND_IMAGE:?set by the deploy script}
+    pull_policy: never

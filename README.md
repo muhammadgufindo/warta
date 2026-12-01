@@ -1,0 +1,171 @@
+# Warta
+
+Aplikasi post sederhana untuk Technical Test Programmer 2026 PT Garuda Cyber Indonesia:
+autentikasi, CRUD post dengan pagination server-side, dan UI DaisyUI. Backend berupa REST API
+Laravel, frontend memakai Next.js App Router.
+
+Demo: https://warta.anaverse.biz.id · Log publik: https://warta.anaverse.biz.id/logs
+
+## Isi repository
+
+```text
+.
+├── backend/              Laravel 13 (PHP 8.4) – REST API
+├── frontend/             Next.js 16 (App Router) + Tailwind 4 + DaisyUI 5
+├── docker/Caddyfile      satu pintu masuk: /api → php-fpm, /media → gambar, sisanya → Next.js
+├── compose.yaml          seluruh stack: MariaDB, Redis, backend, frontend, Caddy (+ Mailpit lokal)
+├── compose.production.yaml  override produksi: image GHCR per commit, tanpa build di server
+├── deploy/ci-entrypoint.py  deploy terbatas di server (pull image, health check, rollback)
+├── scripts/              deploy_woodpecker.py (CI) dan smoke_test.py (uji end-to-end)
+├── .woodpecker.yaml      CI/CD
+└── AGENTS.md             aturan pengembangan
+```
+
+## Fitur
+
+- **Auth (token-based)**: `POST /api/register`, `POST /api/login` (mengembalikan token),
+  `POST /api/logout`.
+- **Post CRUD** (semua butuh login): `GET /api/posts` (10 per halaman, server-side),
+  `GET /api/posts/{id}`, `POST /api/posts`, `PUT /api/posts/{id}`, `DELETE /api/posts/{id}`.
+  User hanya dapat mengubah dan menghapus post miliknya sendiri.
+- **Gambar post**: dikompres di browser (maks. 1600 px → WebP), lalu di-encode ulang oleh server
+  menjadi WebP + thumbnail 480 px. Contoh nyata: PNG 13,2 MB → 458 KB.
+- **Akun baru**: verifikasi email → persetujuan admin → baru bisa login. Admin dapat menyetujui
+  dan menghapus pendaftar (beserta post-nya) di halaman **Pengguna**.
+- **Cloudflare Turnstile** di login dan daftar (aktif bila kunci diisi).
+- **RBAC**: role `member` dan `admin` dengan permission eksplisit.
+- **Log**: JSON satu baris per record ke stdout dan file harian, plus halaman publik `/logs`.
+
+Status code: `200`, `201`, `401` (token tidak ada/invalid), `403` (bukan pemilik / belum
+diverifikasi / belum disetujui), `404`, `422` (validasi), `413` (body terlalu besar), `429` (rate limit).
+
+## Menjalankan dengan Docker Compose (disarankan)
+
+Butuh Docker dengan Compose v2.
+
+```bash
+cp .env.example .env
+# Isi nilai kosong. APP_KEY bisa dibuat dengan:
+echo "base64:$(openssl rand -base64 32)"
+docker compose up -d --build --wait
+```
+
+| Alamat | Isi |
+| --- | --- |
+| http://localhost:8080 | Aplikasi (UI) |
+| http://localhost:8080/api | REST API |
+| http://localhost:8080/logs | Log aplikasi |
+| http://localhost:8025 | Mailpit: inbox email verifikasi (hanya lokal) |
+
+Seeder membuat akun admin (`ADMIN_EMAIL`/`ADMIN_PASSWORD`) dan, bila `SEED_DEMO=true`, akun demo
+(`DEMO_EMAIL`/`DEMO_PASSWORD`) beserta 12 post contoh. Kedua akun sudah terverifikasi dan disetujui.
+
+Akun baru hasil daftar harus membuka email verifikasi (di Mailpit saat lokal) lalu disetujui admin
+di menu **Pengguna**.
+
+Uji end-to-end terhadap stack yang berjalan (±2 menit):
+
+```bash
+python3 scripts/smoke_test.py http://127.0.0.1:8080 warta .env http://127.0.0.1:8025
+```
+
+## Menjalankan tanpa Docker
+
+Butuh PHP 8.4 (ekstensi `pdo_mysql`, `redis`, `gd` dengan WebP), Composer, MariaDB 11 / MySQL 8,
+Redis 7, dan Bun 1.3.
+
+**Backend**
+
+```bash
+cd backend
+cp .env.example .env          # isi DB_*, REDIS_*, ADMIN_*, MAIL_*
+composer install
+php artisan key:generate
+php artisan migrate --seed
+php artisan storage:link      # lalu set MEDIA_URL=http://localhost:8000/storage/posts
+php artisan serve             # http://localhost:8000
+```
+
+**Frontend**
+
+```bash
+cd frontend
+cp .env.example .env.local    # API_BASE_URL=http://localhost:8000
+bun install
+bun run dev                   # http://localhost:3000
+```
+
+## Contoh request API
+
+```bash
+TOKEN=$(curl -s -X POST localhost:8080/api/login -H 'Content-Type: application/json' \
+  -d '{"email":"demo@warta.local","password":"<DEMO_PASSWORD>"}' | jq -r .data.token)
+
+curl -s "localhost:8080/api/posts?page=1" -H "Authorization: Bearer $TOKEN"
+curl -s -X POST localhost:8080/api/posts -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"title":"Halo","body":"Isi post"}'
+curl -s -X POST localhost:8080/api/posts -H "Authorization: Bearer $TOKEN" \
+  -F title=Bergambar -F body=Isi -F image=@foto.jpg
+curl -s -X PUT localhost:8080/api/posts/<uuid> -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"title":"Diubah","body":"Isi baru"}'
+curl -s -X DELETE localhost:8080/api/posts/<uuid> -H "Authorization: Bearer $TOKEN"
+```
+
+Mengganti gambar lewat multipart memakai `POST /api/posts/{id}` dengan field `_method=PUT`,
+karena PHP tidak mem-parse body multipart pada request PUT. Untuk JSON, `PUT` biasa tetap dipakai.
+
+Turnstile hanya aktif bila `TURNSTILE_SECRET_KEY` diisi; biarkan kosong untuk menguji API lewat
+curl atau Postman.
+
+## Keputusan teknis
+
+**Token di Redis, bukan Sanctum.** PDF menyarankan Sanctum; saya memilih token opaque 256-bit
+dengan guard bawaan Laravel (`Auth::viaRequest`) supaya tidak ada tabel
+`personal_access_tokens` dan setiap request terautentikasi berjalan tanpa query database. Redis
+menyimpan hash SHA-256 token (bukan token mentah) beserta snapshot role dan permission, dengan TTL.
+Logout menghapus key; menghapus atau mengubah role user mencabut seluruh sesinya.
+
+**Next.js sebagai BFF.** Browser tidak pernah memegang token: Server Action menyimpan token di
+cookie `HttpOnly`, `SameSite=Lax`, `Secure`, dan semua panggilan ke Laravel dilakukan dari server
+Next.js. Tidak ada CORS terbuka dan token tidak bisa dicuri lewat XSS.
+
+**Redis untuk semua data sementara.** Sesi, rate limit (login, daftar, kirim ulang email, tulis
+post), token verifikasi email (sekali pakai lewat `GETDEL`), dan cache list/detail post. Cache
+diinvalidasi dengan menaikkan nomor versi (`INCR`), bukan `SCAN` + hapus.
+
+**Tanpa N+1.** `Model::shouldBeStrict()` aktif di luar produksi. List post = 2 query saat cache
+kosong (count + halaman dengan join penulis) dan 0 query saat cache terisi; diverifikasi lewat
+general log MariaDB di `scripts/smoke_test.py`. Halaman Pengguna memakai `withCount` (subquery).
+
+**UUIDv7 untuk semua primary key**, digenerate otomatis oleh Eloquent (`HasUuids`): ID tidak bisa
+ditebak dari URL dan tetap berurutan waktu sehingga index rapat. Kolom memakai tipe `UUID` native MariaDB.
+
+**Arsitektur tanpa ceremony.** Controller → FormRequest/validasi → Policy → Model → Resource.
+Tidak ada repository/service layer; logika bersama kecil ada di `app/Support`.
+
+**Dependency minimal.** Backend hanya `laravel/framework` (Redis lewat ekstensi phpredis,
+gambar lewat GD). Frontend hanya `next`, `react`, `react-dom`, `server-only`; tanpa axios,
+form library, zod, atau icon package.
+
+**Keamanan lain.** Re-encode gambar membuang EXIF/GPS dan payload tersisip; nama file UUID acak
+dan Caddy hanya melayani pola nama itu. Validasi server menjadi sumber kebenaran; urutan status
+404 → 403 → 422. Error SQL tidak pernah masuk log publik (hanya SQLSTATE). CSP, `nosniff`,
+`X-Frame-Options`, dan rate limit aktif. Login gagal memakai pesan generik dan waktu yang sama
+untuk email tidak terdaftar.
+
+**Log** mengikuti format JSON satu baris (`timestamp`, `level`, `service`, `event`, `message`,
+`requestId`, `request`, `response`, `durationMs`), ditulis ke stdout dan file harian
+(`api-YYYY-MM-DD.log`, `web-YYYY-MM-DD.log`, disimpan 14 hari). `X-Request-Id` diteruskan dari
+Next.js ke Laravel sehingga satu aksi bisa ditelusuri di kedua layanan.
+
+## CI/CD
+
+Woodpecker (`.woodpecker.yaml`) pada setiap push ke `main`:
+
+1. Validasi backend (`php -l`) dan frontend (`tsc`), dengan path filter.
+2. Build image `linux/amd64` dengan buildx, push ke GHCR bertag SHA commit.
+3. Deploy per layanan lewat SSH key forced-command ke `deploy/ci-entrypoint.py`: memastikan commit
+   masih HEAD `main`, pull image, cek label revisi dan platform, `docker compose up --wait`, dan
+   rollback otomatis ke image sebelumnya bila health check gagal.
+
+Server tidak membangun image. Semua container memiliki batas memori, CPU, dan PID.

@@ -1,0 +1,33 @@
+<?php
+
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\PostController;
+use App\Http\Controllers\Api\UserController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('throttle:auth')->group(function () {
+    Route::post('register', [AuthController::class, 'register']);
+    Route::post('login', [AuthController::class, 'login']);
+    Route::post('email/verify', [AuthController::class, 'verifyEmail']);
+});
+
+Route::post('email/resend', [AuthController::class, 'resendVerification'])->middleware('throttle:resend');
+
+Route::middleware(['auth:api', 'throttle:api'])->group(function () {
+    Route::post('logout', [AuthController::class, 'logout']);
+    Route::get('me', [AuthController::class, 'me']);
+
+    Route::get('posts', [PostController::class, 'index']);
+    Route::get('posts/{post}', [PostController::class, 'show'])->whereUuid('post');
+
+    Route::middleware('throttle:writes')->group(function () {
+        Route::post('posts', [PostController::class, 'store']);
+        Route::match(['put', 'patch'], 'posts/{post}', [PostController::class, 'update'])->whereUuid('post');
+        Route::delete('posts/{post}', [PostController::class, 'destroy'])->whereUuid('post');
+
+        Route::post('admin/users/{user}/approve', [UserController::class, 'approve'])->whereUuid('user');
+        Route::delete('admin/users/{user}', [UserController::class, 'destroy'])->whereUuid('user');
+    });
+
+    Route::get('admin/users', [UserController::class, 'index']);
+});

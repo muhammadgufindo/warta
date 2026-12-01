@@ -1,0 +1,65 @@
+# Single entry point: /api and /up go to Laravel (php-fpm over FastCGI), /media serves the
+# compressed post images, and everything else goes to Next.js. TLS terminates at Cloudflare.
+{
+	admin off
+	auto_https off
+	servers {
+		# Cloudflare Tunnel and the Next.js server connect from private addresses.
+		trusted_proxies static private_ranges
+	}
+}
+
+:80 {
+	log {
+		output stdout
+		format json
+	}
+	log_skip /up
+
+	header {
+		X-Content-Type-Options nosniff
+		-Server
+	}
+
+	# Images are compressed in the browser and re-encoded by the API; this is the hard cap.
+	request_body {
+		max_size 6MB
+	}
+
+	encode zstd gzip
+
+	@api path /api/* /up
+	handle @api {
+		# Laravel's front controller; REQUEST_URI keeps the original path for routing.
+		rewrite * /index.php?{query}
+		reverse_proxy backend:9000 {
+			transport fastcgi {
+				root /var/www/html/public
+				split .php
+				read_timeout 30s
+			}
+		}
+	}
+
+	# Only files named like the API writes them (<uuid>.webp / <uuid>-thumb.webp) are served.
+	@media path_regexp ^/media/posts/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(-thumb)?\.webp$
+	handle @media {
+		root * /srv
+		header Cache-Control "public, max-age=2592000, immutable"
+		file_server
+	}
+
+	handle /media/* {
+		respond 404
+	}
+
+	handle {
+		reverse_proxy frontend:3000
+	}
+
+	# API clients get JSON for an oversized body too, like every other API error.
+	handle_errors 413 {
+		header Content-Type application/json
+		respond `{"message":"Payload too large. Images may be at most 4 MB."}` 413
+	}
+}

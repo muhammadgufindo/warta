@@ -1,0 +1,62 @@
+export type User = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  permissions: string[];
+};
+
+export type AuthPayload = {
+  token: string;
+  token_type: 'Bearer';
+  expires_in: number;
+  user: User;
+};
+
+export type Post = {
+  id: string;
+  title: string;
+  excerpt?: string;
+  body?: string;
+  image: { url: string; thumb_url: string } | null;
+  author: { id: string; name: string };
+  created_at: string;
+  updated_at: string;
+  can: { update: boolean; delete: boolean };
+};
+
+export type PaginationMeta = {
+  current_page: number;
+  last_page: number;
+  per_page: number;
+  total: number;
+  from: number | null;
+  to: number | null;
+};
+
+export type FieldErrors = Record<string, string[]>;
+
+// State returned by every form Server Action.
+export type FormState = {
+  message?: string;
+  // Machine-readable API error code, e.g. EMAIL_NOT_VERIFIED.
+  code?: string;
+  success?: string;
+  errors?: FieldErrors;
+  values?: Record<string, string>;
+};
+
+export type UserStatus = 'unverified' | 'pending' | 'active';
+
+export type AdminUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  status: UserStatus;
+  posts_count: number;
+  created_at: string;
+  email_verified_at: string | null;
+  approved_at: string | null;
+  can: { approve: boolean; delete: boolean };
+};
