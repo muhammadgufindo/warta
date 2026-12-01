@@ -50,8 +50,8 @@ harus punya alasan konkret.
 ├── frontend/                    Next.js 16, App Router, Bun
 │   └── src/
 │       ├── app/(auth)           login, register (split screen)
-│       ├── app/(app)            shell (drawer), /dashboard, /posts (tabel + detail + form), /users
-│       ├── app/logs             log publik (read-only)
+│       ├── app/(app)            shell (drawer), /dashboard, /posts (tabel + detail + form), /users,
+│       │                        /logs (publik, read-only)
 │       ├── app/verify-email     tautan verifikasi email
 │       ├── components/          komponen kecil yang dipakai ulang
 │       ├── lib/                 api.ts (server-only), actions.ts, session.ts, log.ts …
@@ -196,7 +196,8 @@ timeline per adegan (masuk/daftar/lupa sandi) menentukan kapan tiap elemen muncu
 - Interaksi terlihat: tombol primary menggelap + naik 1 px, link bergaris bawah yang menebal,
   baris daftar ter-highlight. Gerak halus `animate-rise` dimatikan saat reduced motion.
 - Skip link di setiap shell; tombol menu ponsel adalah `<button>`; sidebar ramping dengan satu
-  tombol Tulis post, grup Menu (Dashboard, Post, Pengguna) dan Sistem (Log), baris akun di bawah; konten selebar layar; Turnstile tinggi tetap 65 px.
+  tombol Tulis post, grup Menu (Dashboard, Post, Pengguna) dan Sistem (Log), baris akun di bawah; konten selebar layar. Turnstile `interaction-only`: kotaknya
+  hanya tampil bila Cloudflare meminta klik.
 - Daftar data memakai DaisyUI `table` dengan `ListToolbar` (cari + filter di URL, server-side),
   menu aksi per baris (`dropdown`), dan dialog hapus di luar dropdown.
 - Pesan memakai komponen DaisyUI `alert` (status, error form, petunjuk validasi).
