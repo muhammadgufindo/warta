@@ -16,10 +16,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       </a>
       <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <aside className="relative flex flex-col overflow-hidden bg-[#0b3f49] px-5 pb-6 pt-5 text-[#eef4f2] sm:px-10 lg:px-14 lg:py-12" aria-label="Tentang Warta">
-          <div className="flex items-center justify-between gap-4 border-b border-white/20 pb-3 font-mono text-[11px] text-white/75 sm:text-xs">
-            <span>{edition}</span>
-            <span className="hidden sm:inline">Ruang tulis bersama</span>
-          </div>
+          <p className="border-b border-white/20 pb-3 font-mono text-[11px] text-white/75 sm:text-xs">{edition}</p>
 
           <div className="pt-4 lg:pt-12">
             <Link href="/login" aria-label="Warta, ke halaman masuk" className="rule-hover inline-block focus-visible:outline-[#f7f8f6] focus-visible:outline-offset-4">
@@ -30,17 +27,12 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             </p>
           </div>
 
-          <FrontPageList tone="dark" className="mt-auto hidden lg:block" />
+          <FrontPageList className="mt-auto hidden lg:block" />
 
-          <p className="mt-8 hidden font-mono text-xs leading-relaxed text-white/65 lg:block">
-            Email terverifikasi · Disetujui admin · Dilindungi Cloudflare Turnstile
-          </p>
         </aside>
 
         <main id="main-content" className="flex flex-col items-center justify-start gap-10 bg-[var(--color-paper)] px-4 py-8 sm:px-8 lg:justify-center lg:py-12">
           <div className="w-full max-w-[25rem]">{children}</div>
-          {/* On phones the headline index moves below the form, so the front page stays whole. */}
-          <FrontPageList tone="light" className="w-full max-w-[25rem] lg:hidden" />
         </main>
       </div>
     </>

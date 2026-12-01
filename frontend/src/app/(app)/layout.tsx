@@ -4,7 +4,6 @@ import { Icon } from '@/components/Icon';
 import { NavLinks } from '@/components/NavLinks';
 import { Wordmark } from '@/components/Wordmark';
 import { logout } from '@/lib/actions';
-import { editionLine } from '@/lib/format';
 import { getMe } from '@/lib/me';
 
 const roleLabels: Record<string, string> = { admin: 'Admin', member: 'Member' };
@@ -44,7 +43,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <Link href="/posts" className="rule-hover inline-block text-primary" aria-label="Warta, ke semua post">
                 <Wordmark className="text-[2.75rem]" />
               </Link>
-              <p className="mt-2 font-mono text-[11px] text-muted">{editionLine()}</p>
             </div>
 
             <nav aria-label="Menu utama" className="mt-8">
@@ -61,10 +59,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                   <p className="truncate text-xs text-muted">{user.email}</p>
                 </div>
               </div>
-              <p className="text-xs leading-relaxed text-muted">
-                <span className={`badge badge-sm mr-1 ${user.role === 'admin' ? 'badge-accent' : 'badge-ghost'}`}>{role}</span>
-                {user.role === 'admin' ? 'Menyetujui pendaftar dan memoderasi post.' : 'Mengubah dan menghapus post milik sendiri.'}
-              </p>
+              <span className={`badge badge-sm ${user.role === 'admin' ? 'badge-accent' : 'badge-ghost'}`}>{role}</span>
               <form action={logout}>
                 <button type="submit" className="btn btn-ghost btn-sm w-full justify-start text-error">
                   <Icon name="logout" />

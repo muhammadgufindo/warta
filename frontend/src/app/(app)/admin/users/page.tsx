@@ -45,7 +45,6 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   return (
     <section className="space-y-8">
       <PageHeader kicker={`${meta.total} akun · ${TABS[tab].toLowerCase()}`} title="Pengguna" />
-      <p className="-mt-4 text-sm text-muted">Setujui pendaftar yang sudah memverifikasi email, atau hapus akun beserta seluruh post-nya.</p>
 
       <div role="tablist" className="tabs tabs-box tabs-sm w-fit max-w-full flex-wrap">
         {(Object.keys(TABS) as Tab[]).map((key) => (

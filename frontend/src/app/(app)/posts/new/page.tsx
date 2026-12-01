@@ -14,7 +14,7 @@ export default function NewPostPage() {
         <Icon name="back" />
         Semua post
       </Link>
-      <PageHeader kicker="Naskah baru" title="Tulis post" />
+      <PageHeader title="Tulis post" />
       <div className="rounded-box border border-base-300 bg-base-100 p-5 sm:p-7">
         <PostForm action={createPost} submitLabel="Terbitkan" cancelHref="/posts" />
       </div>

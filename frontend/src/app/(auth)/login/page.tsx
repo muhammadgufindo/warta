@@ -17,7 +17,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <div className="space-y-7">
       <header className="space-y-2">
         <h1 className="font-serif text-[2.75rem] leading-none tracking-tight">Selamat datang kembali</h1>
-        <p className="text-[15px] text-muted">Masuk dengan email dan kata sandi akun Warta Anda.</p>
       </header>
       <StatusAlert status={status} />
       <LoginForm turnstileSiteKey={process.env.TURNSTILE_SITE_KEY || undefined} />

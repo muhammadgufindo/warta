@@ -72,10 +72,10 @@ export function RegisterForm({ turnstileSiteKey }: { turnstileSiteKey?: string }
           defaultValue={state.values?.email}
           placeholder="nama@contoh.com"
           aria-invalid={Boolean(errors.email) || undefined}
-          aria-describedby={errors.email ? 'email-error' : 'email-hint'}
+          aria-describedby={errors.email ? 'email-error' : undefined}
           className={`input h-11 w-full ${errors.email ? 'input-error' : ''}`}
         />
-        {errors.email ? <FieldError id="email-error" messages={errors.email} /> : <p id="email-hint" className="label">Tautan verifikasi akan dikirim ke email ini.</p>}
+        <FieldError id="email-error" messages={errors.email} />
       </div>
 
       <div className="fieldset">
@@ -110,10 +110,10 @@ export function RegisterForm({ turnstileSiteKey }: { turnstileSiteKey?: string }
           tone={matchState === 'match' ? 'success' : matchState === 'mismatch' ? 'error' : undefined}
           describedBy="password-match"
         />
-        <p id="password-match" className={`label gap-1.5 ${matchState === 'match' ? 'text-success' : matchState === 'mismatch' ? 'text-error' : ''}`} aria-live="polite">
+        <p id="password-match" className={`label min-h-5 gap-1.5 ${matchState === 'match' ? 'text-success' : 'text-error'}`} aria-live="polite">
           {matchState === 'match' && <Icon name="check" className="size-3.5" />}
           {matchState === 'mismatch' && <Icon name="x" className="size-3.5" />}
-          {matchState === 'match' ? 'Kata sandi cocok' : matchState === 'mismatch' ? 'Kata sandi belum cocok' : 'Ketik ulang kata sandi yang sama.'}
+          {matchState === 'match' ? 'Kata sandi cocok' : matchState === 'mismatch' ? 'Kata sandi belum cocok' : ''}
         </p>
       </div>
 

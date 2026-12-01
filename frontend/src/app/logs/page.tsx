@@ -58,7 +58,7 @@ export default async function LogsPage({ searchParams }: { searchParams: SearchP
           <div className="space-y-1">
             <h1 className="font-serif text-5xl leading-none tracking-tight">Log aplikasi</h1>
             <p className="text-sm text-muted">
-              {shown.length} entri terbaru{date ? ` · ${date} (UTC)` : ''}. Token, kata sandi, dan email disensor saat log ditulis.
+              {shown.length} entri terbaru{date ? ` · ${date} (UTC)` : ''}
             </p>
           </div>
           <Link href={href({})} className="btn btn-sm">Muat ulang</Link>

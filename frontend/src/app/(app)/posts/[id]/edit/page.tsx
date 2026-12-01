@@ -25,7 +25,7 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
         <Icon name="back" />
         Kembali ke post
       </Link>
-      <PageHeader kicker="Menyunting" title="Ubah post" />
+      <PageHeader title="Ubah post" />
 
       {post.can.update ? (
         <div className="rounded-box border border-base-300 bg-base-100 p-5 sm:p-7">

@@ -39,7 +39,6 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
       {posts.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-box border border-dashed border-base-300 bg-base-100 px-6 py-16 text-center">
           <p className="font-serif text-3xl">Belum ada tulisan</p>
-          <p className="max-w-xs text-sm text-muted">Jadilah yang pertama menulis. Post Anda akan tampil di sini.</p>
           <Link href="/posts/new" className="btn btn-primary btn-sm">Tulis post pertama</Link>
         </div>
       ) : (

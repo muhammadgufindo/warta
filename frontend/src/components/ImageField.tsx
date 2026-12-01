@@ -115,7 +115,6 @@ export function ImageField({ currentUrl, serverErrors, onChange }: Props) {
           <div className="flex flex-col items-center gap-1 px-4 py-8 text-center">
             <Icon name="image" className="size-7 text-primary" />
             <p className="text-sm font-medium">Tarik gambar ke sini</p>
-            <p className="text-xs text-muted">atau pilih dari perangkat Anda</p>
           </div>
         )}
 
@@ -136,7 +135,7 @@ export function ImageField({ currentUrl, serverErrors, onChange }: Props) {
             {shownUrl ? 'Ganti gambar' : 'Pilih gambar'}
           </label>
           <span className="min-w-0 flex-1 truncate text-xs text-muted" aria-live="polite">
-            {busy ? 'Mengompres gambar…' : fileName ?? (currentUrl && !removeCurrent ? 'Gambar saat ini' : 'Belum ada gambar dipilih')}
+            {busy ? 'Mengompres gambar…' : fileName ?? (currentUrl && !removeCurrent ? 'Gambar saat ini' : '')}
           </span>
           {preview && (
             <button type="button" onClick={clearSelection} className="btn btn-ghost btn-sm" aria-label="Batalkan gambar baru">
@@ -155,7 +154,7 @@ export function ImageField({ currentUrl, serverErrors, onChange }: Props) {
           Dikompres: {formatBytes(sizes.before)} → {formatBytes(sizes.after)}
         </p>
       ) : (
-        <p id="image-hint" className="label whitespace-normal">JPG, PNG, atau WebP. Otomatis diperkecil ke maks. 1600 px dan dikompres.</p>
+        <p id="image-hint" className="label whitespace-normal">JPG, PNG, atau WebP</p>
       )}
 
       <FieldError id="image-error" messages={messages ?? undefined} />
