@@ -26,5 +26,8 @@ RUN mkdir -p storage/framework/cache storage/framework/views storage/logs storag
 COPY docker/entrypoint.sh /usr/local/bin/warta-entrypoint
 USER www-data
 EXPOSE 9000
+# Last layer: the commit SHA changes every build, so it must not invalidate the layers above.
+ARG REVISION=local
+ENV APP_REVISION=$REVISION
 ENTRYPOINT ["warta-entrypoint"]
 CMD ["php-fpm", "--nodaemonize"]

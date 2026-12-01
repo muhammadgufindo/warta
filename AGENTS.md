@@ -59,9 +59,9 @@ harus punya alasan konkret.
 ├── docker/Caddyfile             satu pintu masuk
 ├── compose.yaml                 stack lengkap (+ Mailpit di profile `local`)
 ├── compose.production.yaml      override image GHCR untuk server
-├── deploy/ci-entrypoint.py      deploy terbatas di server
-├── scripts/                     deploy_woodpecker.py, smoke_test.py
-└── .woodpecker.yaml
+├── deploy/                      cd-agent.py + warta-cd.{service,timer} (deploy pull-based)
+├── scripts/smoke_test.py        uji end-to-end
+└── .github/workflows/ci-cd.yml  CI/CD
 ```
 
 Jangan menambah folder atau layer tanpa kebutuhan nyata.
@@ -199,10 +199,12 @@ diterjemahkan ke DaisyUI; warna, font, dan gambar Gazpro tidak dipakai.
   Caddy; Mailpit hanya di profile `local`. Semua service punya healthcheck dan batas
   `mem_limit`, `cpus`, `pids_limit`, serta `no-new-privileges`. Hanya Caddy yang dipublish.
 - Backend menjalankan `migrate` + `db:seed` (idempotent) saat start bila `RUN_MIGRATIONS=true`.
-- CI/CD Woodpecker mengikuti alur Anatalk: validasi → buildx ke GHCR bertag SHA → deploy
-  per layanan lewat SSH forced-command (`deploy/ci-entrypoint.py`, salinannya di
-  `/opt/warta/ci-entrypoint.py`) dengan cek revisi, health check, dan rollback. Server
-  tidak membangun image. Bila `deploy/ci-entrypoint.py` berubah, salin ulang ke server.
+- CI/CD: GitHub Actions memvalidasi, lalu build + push image GHCR bertag SHA
+  (`GITHUB_TOKEN`). Server tidak dapat dijangkau dari GitHub, jadi deploy berjalan pull-based:
+  `deploy/cd-agent.py` (salinan di `/opt/warta/cd-agent.py`, `warta-cd.timer` tiap 60 detik)
+  menarik image commit terbaru `main`, cek label revisi, `compose up --wait`, rollback bila gagal.
+  Job `verify-deploy` menunggu `/api/version` dan `/version` melaporkan SHA tersebut. Server tidak
+  membangun image. Bila `deploy/cd-agent.py` atau unit systemd berubah, salin ulang ke server.
 
 ## Configuration dan secret
 

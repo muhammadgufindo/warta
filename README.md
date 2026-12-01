@@ -15,9 +15,9 @@ Demo: https://warta.anaverse.biz.id · Log publik: https://warta.anaverse.biz.id
 ├── docker/Caddyfile      satu pintu masuk: /api → php-fpm, /media → gambar, sisanya → Next.js
 ├── compose.yaml          seluruh stack: MariaDB, Redis, backend, frontend, Caddy (+ Mailpit lokal)
 ├── compose.production.yaml  override produksi: image GHCR per commit, tanpa build di server
-├── deploy/ci-entrypoint.py  deploy terbatas di server (pull image, health check, rollback)
-├── scripts/              deploy_woodpecker.py (CI) dan smoke_test.py (uji end-to-end)
-├── .woodpecker.yaml      CI/CD
+├── deploy/               cd-agent.py + unit systemd (deploy pull-based di server)
+├── scripts/smoke_test.py uji end-to-end
+├── .github/workflows/    CI/CD GitHub Actions
 └── AGENTS.md             aturan pengembangan
 ```
 
@@ -160,12 +160,16 @@ Next.js ke Laravel sehingga satu aksi bisa ditelusuri di kedua layanan.
 
 ## CI/CD
 
-Woodpecker (`.woodpecker.yaml`) pada setiap push ke `main`:
+GitHub Actions (`.github/workflows/ci-cd.yml`) + agen deploy pull-based di server:
 
-1. Validasi backend (`php -l`) dan frontend (`tsc`), dengan path filter.
-2. Build image `linux/amd64` dengan buildx, push ke GHCR bertag SHA commit.
-3. Deploy per layanan lewat SSH key forced-command ke `deploy/ci-entrypoint.py`: memastikan commit
-   masih HEAD `main`, pull image, cek label revisi dan platform, `docker compose up --wait`, dan
-   rollback otomatis ke image sebelumnya bila health check gagal.
+1. Setiap push/PR: validasi backend (`php -l`), frontend (`tsc`), dan konfigurasi deploy.
+2. Push ke `main`: build image `linux/amd64` dengan buildx (cache GitHub Actions), push ke
+   `ghcr.io/muhammadgufindo/warta/{backend,frontend}:<sha>` memakai `GITHUB_TOKEN`.
+3. Server produksi tidak terbuka dari internet, jadi tidak ada SSH dari GitHub. Agen
+   `deploy/cd-agent.py` (systemd timer tiap 60 detik) membaca HEAD `main`, menunggu kedua image
+   tersedia, pull, mengecek label revisi dan platform, `docker compose up --wait`, dan rollback
+   otomatis bila health check gagal.
+4. Job terakhir `verify-deploy` menunggu `/api/version` dan `/version` di produksi melaporkan SHA
+   commit tersebut, sehingga hasil deploy terlihat di tab Actions (environment `production`).
 
 Server tidak membangun image. Semua container memiliki batas memori, CPU, dan PID.

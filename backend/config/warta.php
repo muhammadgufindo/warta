@@ -2,6 +2,9 @@
 
 return [
 
+    // Commit SHA of the running image (set at build time), reported by GET /api/version.
+    'revision' => env('APP_REVISION', 'local'),
+
     // Lifetime of an issued API token in seconds.
     'token_ttl' => (int) env('AUTH_TOKEN_TTL', 86400),
 

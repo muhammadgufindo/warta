@@ -28,4 +28,7 @@ COPY --from=build --chown=nextjs:nextjs /app/.next/static ./.next/static
 COPY --from=build --chown=nextjs:nextjs /app/public ./public
 USER nextjs
 EXPOSE 3000
+# Last layer: the commit SHA changes every build, so it must not invalidate the layers above.
+ARG REVISION=local
+ENV APP_REVISION=$REVISION
 CMD ["node", "server.js"]

@@ -5,6 +5,9 @@ use App\Http\Controllers\Api\PostController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
+// Public: lets CI confirm which commit production runs.
+Route::get('version', fn () => response()->json(['revision' => config('warta.revision')]));
+
 Route::middleware('throttle:auth')->group(function () {
     Route::post('register', [AuthController::class, 'register']);
     Route::post('login', [AuthController::class, 'login']);

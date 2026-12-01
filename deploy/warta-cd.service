@@ -1,0 +1,9 @@
+[Unit]
+Description=Warta pull-based deploy (GHCR images built by GitHub Actions)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/warta/cd-agent.py
+TimeoutStartSec=1800
