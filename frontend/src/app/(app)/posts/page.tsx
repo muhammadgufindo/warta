@@ -43,9 +43,9 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
           <Link href="/posts/new" className="btn btn-primary btn-sm">Tulis post pertama</Link>
         </div>
       ) : (
-        <ol className="divide-y divide-base-300 overflow-hidden rounded-box border border-base-300 bg-base-100">
+        <ol className="divide-y divide-base-300 border-y border-base-300">
           {posts.map((post, index) => (
-            <li key={post.id} className="group relative grid gap-4 p-5 transition-colors hover:bg-[var(--color-paper)] sm:grid-cols-[2.25rem_minmax(0,1fr)_auto] sm:p-6">
+            <li key={post.id} className="group relative grid gap-4 px-1 py-6 transition-colors hover:bg-base-100 sm:grid-cols-[2.25rem_minmax(0,1fr)_auto] sm:px-4">
               <span className="hidden pt-1 font-mono text-xs text-muted sm:block" aria-hidden="true">
                 {String(meta.from !== null ? meta.from + index : index + 1).padStart(2, '0')}
               </span>
@@ -64,7 +64,7 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
                 </h2>
                 {post.excerpt && <p className="line-clamp-2 break-words text-[15px] leading-relaxed text-muted">{post.excerpt}</p>}
                 {(post.can.update || post.can.delete) && (
-                  <div className="relative z-10 flex flex-wrap gap-1 pt-1">
+                  <div className="relative z-10 flex flex-wrap gap-1 pt-1 transition-opacity lg:absolute lg:bottom-3 lg:right-3 lg:rounded-field lg:bg-base-100 lg:p-1 lg:opacity-0 lg:shadow-sm lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">
                     {post.can.update && (
                       <Link href={`/posts/${post.id}/edit`} className="btn btn-ghost btn-sm">
                         <Icon name="pencil" />

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { login } from '@/lib/actions';
 import { FieldError } from './FieldError';
 import { FormAlert } from './FormAlert';
@@ -15,10 +15,22 @@ export function LoginForm({ turnstileSiteKey }: { turnstileSiteKey?: string }) {
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const errors = state.errors ?? {};
   const humanCheckDone = !turnstileSiteKey || Boolean(turnstileToken);
+  const [hint, setHint] = useState<string | null>(null);
+
+  // The button stays enabled; a missing security check is explained instead of greyed out.
+  function submit(event: FormEvent<HTMLFormElement>) {
+    if (!humanCheckDone) {
+      event.preventDefault();
+      setHint('Tunggu verifikasi keamanan Cloudflare selesai, lalu tekan Masuk lagi.');
+      return;
+    }
+    setHint(null);
+    onSubmit(event);
+  }
 
   return (
     <div className="space-y-4">
-      <form action={formAction} onSubmit={onSubmit} className="space-y-4" aria-busy={pending}>
+      <form action={formAction} onSubmit={submit} className="space-y-4" aria-busy={pending}>
         {state.code === 'ACCOUNT_PENDING_APPROVAL' ? (
           <div role="status" className="alert alert-info alert-soft">
             <span>{state.message}</span>
@@ -53,12 +65,13 @@ export function LoginForm({ turnstileSiteKey }: { turnstileSiteKey?: string }) {
 
         {turnstileSiteKey && (
           <div className="fieldset">
-            <Turnstile siteKey={turnstileSiteKey} action="login" resetKey={state} onToken={setTurnstileToken} />
+            <Turnstile siteKey={turnstileSiteKey} action="login" resetKey={state} onToken={(token) => { setTurnstileToken(token); if (token) setHint(null); }} />
             <FieldError id="turnstile-error" messages={errors.turnstile_token} />
           </div>
         )}
 
-        <SubmitButton pending={pending} disabled={!humanCheckDone} label="Masuk" pendingLabel="Memverifikasi…" className="w-full" />
+        {hint && <p role="alert" className="text-sm text-error">{hint}</p>}
+        <SubmitButton pending={pending} label="Masuk" pendingLabel="Memverifikasi…" className="w-full" />
       </form>
 
       {state.code === 'EMAIL_NOT_VERIFIED' && <ResendVerification email={state.values?.email ?? ''} message={state.message} />}

@@ -31,7 +31,7 @@ export function DeletePostButton({ id, title, compact = false }: { id: string; t
             <button type="button" className="btn btn-ghost" onClick={() => dialog.current?.close()} disabled={pending}>
               Batal
             </button>
-            <SubmitButton pending={pending} label="Ya, hapus" pendingLabel="Menghapus…" className="btn-error" />
+            <SubmitButton pending={pending} label="Ya, hapus" pendingLabel="Menghapus…" tone="error" />
           </form>
         </div>
         <form method="dialog" className="modal-backdrop">

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { DrawerToggle } from '@/components/DrawerToggle';
+import { DrawerClose, DrawerToggle } from '@/components/DrawerToggle';
 import { Icon } from '@/components/Icon';
 import { NavLinks } from '@/components/NavLinks';
 import { Wordmark } from '@/components/Wordmark';
@@ -26,21 +26,22 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="drawer-content flex min-h-dvh min-w-0 flex-col lg:border-l lg:border-base-300">
           <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-base-300 bg-base-100/95 px-3 py-2 backdrop-blur lg:hidden">
             <DrawerToggle />
-            <Link href="/posts" className="text-primary">
+            <Link href="/posts" className="rule-hover text-primary">
               <Wordmark className="text-3xl" />
             </Link>
           </header>
 
           <main id="main-content" className="flex-1 px-4 py-8 sm:px-8 lg:px-12 lg:py-12">
-            <div className="animate-rise mx-auto w-full max-w-4xl">{children}</div>
+            <div className="mx-auto w-full max-w-4xl">{children}</div>
           </main>
         </div>
 
         <div className="drawer-side z-40">
           <label htmlFor="app-drawer" className="drawer-overlay" aria-hidden="true" />
           <aside id="app-sidebar" className="flex min-h-full w-72 flex-col border-r border-base-300 bg-base-100 px-4 py-6 lg:border-r-0">
-            <div className="px-3">
-              <Link href="/posts" className="text-primary" aria-label="Warta, ke semua post">
+            <div className="relative px-3">
+              <DrawerClose />
+              <Link href="/posts" className="rule-hover inline-block text-primary" aria-label="Warta, ke semua post">
                 <Wordmark className="text-[2.75rem]" />
               </Link>
               <p className="mt-2 font-mono text-[11px] text-muted">{editionLine()}</p>

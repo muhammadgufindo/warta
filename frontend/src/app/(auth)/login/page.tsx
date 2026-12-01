@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title: 'Masuk',
   description: 'Masuk ke Warta untuk menulis, mengubah, dan mengelola post Anda. Akun baru perlu verifikasi email dan persetujuan admin.',
   alternates: { canonical: '/login' },
-  openGraph: { title: 'Masuk ke Warta', url: '/login' },
+  robots: { index: true, follow: true },
 };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
@@ -23,7 +23,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <LoginForm turnstileSiteKey={process.env.TURNSTILE_SITE_KEY || undefined} />
       <p className="border-t border-base-300 pt-5 text-sm text-muted">
         Belum punya akun?{' '}
-        <Link href="/register" className="link-warta inline-block py-1 font-medium text-primary">Daftar sekarang</Link>
+        <Link href="/register" className="link-warta group inline-flex items-center gap-1 py-1 font-medium text-primary">
+          Daftar sekarang
+          <span aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none">→</span>
+        </Link>
       </p>
     </div>
   );

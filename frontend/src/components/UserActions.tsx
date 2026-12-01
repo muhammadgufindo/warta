@@ -42,7 +42,7 @@ export function UserActions({ user }: { user: AdminUser }) {
               <FormAlert message={deletion.state.message} />
               <form action={deletion.formAction} onSubmit={deletion.onSubmit} className="modal-action">
                 <button type="button" className="btn btn-ghost" onClick={() => dialog.current?.close()} disabled={deletion.pending}>Batal</button>
-                <SubmitButton pending={deletion.pending} label="Ya, hapus" pendingLabel="Menghapus…" className="btn-error" />
+                <SubmitButton pending={deletion.pending} label="Ya, hapus" pendingLabel="Menghapus…" tone="error" />
               </form>
             </div>
             <form method="dialog" className="modal-backdrop">

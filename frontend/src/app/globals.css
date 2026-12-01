@@ -93,15 +93,44 @@ body {
   border-color: transparent;
 }
 .link-warta {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-  text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
-  transition: text-decoration-color 160ms ease, text-decoration-thickness 160ms ease;
+  /* A faint rule at rest; a solid rule grows in from the left on hover and focus. */
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor),
+    linear-gradient(color-mix(in oklab, currentColor 30%, transparent), color-mix(in oklab, currentColor 30%, transparent));
+  background-size: 0% 2px, 100% 1px;
+  background-position: 0 100%, 0 100%;
+  background-repeat: no-repeat;
+  padding-bottom: 2px;
+  transition: background-size 250ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-.link-warta:hover {
-  text-decoration-color: currentColor;
-  text-decoration-thickness: 2px;
+.link-warta:hover,
+.link-warta:focus-visible {
+  background-size: 100% 2px, 100% 1px;
+}
+
+/* Masthead links draw a rule under the wordmark on hover and focus. */
+.rule-hover {
+  position: relative;
+}
+.rule-hover::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.3em;
+  height: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 250ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.rule-hover:hover::after,
+.rule-hover:focus-visible::after {
+  transform: scaleX(1);
+}
+
+.tab:focus-visible {
+  outline-offset: -2px;
 }
 
 :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
@@ -119,6 +148,6 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .animate-rise { animation: none; }
-  .btn, .link-warta { transition: none; }
+  .btn, .link-warta, .rule-hover::after { transition: none; }
   .btn-primary:not(:disabled):hover { transform: none; }
 }

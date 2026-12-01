@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { register } from '@/lib/actions';
 import { FieldError } from './FieldError';
 import { FormAlert } from './FormAlert';
@@ -22,9 +22,26 @@ export function RegisterForm({ turnstileSiteKey }: { turnstileSiteKey?: string }
   const matchState = confirmation === '' ? null : confirmation === password ? 'match' : 'mismatch';
   const humanCheckDone = !turnstileSiteKey || Boolean(turnstileToken);
   const canSubmit = strongEnough && matchState === 'match' && humanCheckDone;
+  const [hint, setHint] = useState<string | null>(null);
+  const reason = !strongEnough
+    ? 'Lengkapi syarat kata sandi di atas.'
+    : matchState !== 'match'
+      ? 'Pastikan kedua kata sandi cocok.'
+      : 'Tunggu verifikasi keamanan Cloudflare selesai.';
+
+  // The button stays enabled; what is still missing is explained instead of greyed out.
+  function submit(event: FormEvent<HTMLFormElement>) {
+    if (!canSubmit) {
+      event.preventDefault();
+      setHint(reason);
+      return;
+    }
+    setHint(null);
+    onSubmit(event);
+  }
 
   return (
-    <form action={formAction} onSubmit={onSubmit} className="space-y-4" aria-busy={pending}>
+    <form action={formAction} onSubmit={submit} className="space-y-4" aria-busy={pending}>
       <FormAlert message={state.message} />
 
       <div className="fieldset">
@@ -107,12 +124,12 @@ export function RegisterForm({ turnstileSiteKey }: { turnstileSiteKey?: string }
         </div>
       )}
 
-      <SubmitButton pending={pending} disabled={!canSubmit} label="Buat akun" pendingLabel="Membuat akun…" className="w-full" />
-      {!canSubmit && !pending && (
-        <p className="text-center text-xs text-muted">
-          {!strongEnough ? 'Lengkapi syarat kata sandi di atas.' : matchState !== 'match' ? 'Pastikan kedua kata sandi cocok.' : 'Selesaikan verifikasi keamanan.'}
+      {hint && !canSubmit && (
+        <p role="alert" className="text-sm text-error">
+          {hint}
         </p>
       )}
+      <SubmitButton pending={pending} label="Buat akun" pendingLabel="Membuat akun…" className="w-full" />
     </form>
   );
 }

@@ -65,7 +65,7 @@ export default async function LogsPage({ searchParams }: { searchParams: SearchP
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div role="tablist" className="tabs tabs-box tabs-sm flex-nowrap overflow-x-auto">
+          <div role="tablist" className="tabs tabs-box tabs-sm max-w-full flex-wrap">
             {(Object.keys(LOG_SOURCES) as LogSource[]).map((key) => (
               <Link key={key} role="tab" href={href({ source: key })} aria-selected={key === source} className={`tab ${key === source ? 'tab-active' : ''}`}>
                 {LOG_SOURCES[key].label}

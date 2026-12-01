@@ -47,7 +47,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       <PageHeader kicker={`${meta.total} akun · ${TABS[tab].toLowerCase()}`} title="Pengguna" />
       <p className="-mt-4 text-sm text-muted">Setujui pendaftar yang sudah memverifikasi email, atau hapus akun beserta seluruh post-nya.</p>
 
-      <div role="tablist" className="tabs tabs-box tabs-sm w-full flex-nowrap overflow-x-auto sm:w-fit">
+      <div role="tablist" className="tabs tabs-box tabs-sm w-fit max-w-full flex-wrap">
         {(Object.keys(TABS) as Tab[]).map((key) => (
           <Link key={key} role="tab" href={href({ status: key })} aria-selected={key === tab} className={`tab whitespace-nowrap ${key === tab ? 'tab-active' : ''}`}>
             {TABS[key]}

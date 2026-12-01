@@ -13,16 +13,18 @@ use Illuminate\Support\Facades\Gate;
  */
 class PostResource extends JsonResource
 {
-    // The list query returns the first 200 characters; end on a whole word with an ellipsis.
-    private static function excerpt(string $text): string
+    // The list query returns at most the first 200 characters of the body. Decide on the raw
+    // length: collapsing newlines shortens the text, so a cut excerpt could look complete.
+    private static function excerpt(string $raw): string
     {
-        $text = trim((string) preg_replace('/\s+/u', ' ', $text));
+        $text = trim((string) preg_replace('/\s+/u', ' ', $raw));
 
-        if (mb_strlen($text) < 200) {
+        if (mb_strlen($raw) < 200) {
             return $text;
         }
 
-        $cut = mb_substr($text, 0, (int) mb_strrpos($text, ' ') ?: 200);
+        $space = mb_strrpos($text, ' ');
+        $cut = $space === false ? $text : mb_substr($text, 0, $space);
 
         return rtrim($cut, " ,.;:-–—").'…';
     }

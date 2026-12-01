@@ -8,7 +8,7 @@ export default function NotFound() {
   return (
     <main className="grid min-h-dvh place-items-center bg-[var(--color-paper)] px-4">
       <div className="animate-rise w-full max-w-lg space-y-6 text-center">
-        <Link href="/" className="inline-block text-primary" aria-label="Warta, ke beranda">
+        <Link href="/" className="rule-hover inline-block text-primary" aria-label="Warta, ke beranda">
           <Wordmark className="text-5xl" />
         </Link>
         <div className="border-y border-base-300 py-8">

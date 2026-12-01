@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   title: 'Daftar',
   description: 'Buat akun Warta: verifikasi email Anda, tunggu persetujuan admin, lalu mulai menulis dan mengelola post sendiri.',
   alternates: { canonical: '/register' },
-  openGraph: { title: 'Daftar di Warta', url: '/register' },
+  robots: { index: true, follow: true },
 };
 
 export default function RegisterPage() {
@@ -19,7 +19,10 @@ export default function RegisterPage() {
       <RegisterForm turnstileSiteKey={process.env.TURNSTILE_SITE_KEY || undefined} />
       <p className="border-t border-base-300 pt-5 text-sm text-muted">
         Sudah punya akun?{' '}
-        <Link href="/login" className="link-warta inline-block py-1 font-medium text-primary">Masuk</Link>
+        <Link href="/login" className="link-warta group inline-flex items-center gap-1 py-1 font-medium text-primary">
+          Masuk
+          <span aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none">→</span>
+        </Link>
       </p>
     </div>
   );
