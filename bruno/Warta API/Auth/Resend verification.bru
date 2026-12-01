@@ -1,0 +1,28 @@
+meta {
+  name: Resend verification
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{base_url}}/api/email/resend
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{email}}"
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Selalu 200 dengan jawaban yang sama, agar tidak bisa dipakai untuk mengecek email terdaftar.
+  Dibatasi 3 kali per jam per email.
+}

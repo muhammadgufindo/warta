@@ -21,7 +21,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             </Link>
             {/* Phones get the same photo as a banner, since the side panel is hidden. */}
             {/* eslint-disable-next-line @next/next/no-img-element -- static, already-compressed WebP */}
-            <img src="/images/login-workspace.webp" alt="" aria-hidden="true" width={960} height={1240} className="scene-photo mt-6 h-36 w-full rounded-2xl object-cover object-[70%_25%] lg:hidden" />
+            <img src="/images/login-desk.webp" alt="" aria-hidden="true" width={960} height={1240} className="scene-photo mt-6 h-36 w-full rounded-2xl object-cover object-bottom lg:hidden" />
             <div className="flex flex-1 items-center py-8 lg:py-10">
               <div className="mx-auto w-full max-w-sm">{children}</div>
             </div>

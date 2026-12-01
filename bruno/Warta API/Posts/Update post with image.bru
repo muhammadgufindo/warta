@@ -1,0 +1,29 @@
+meta {
+  name: Update post with image
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{base_url}}/api/posts/{{post_id}}
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  _method: PUT
+  title: Post dari Bruno (dengan gambar)
+  body: Isi baru.
+  image: @file(files/sample.png)
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  PHP tidak mem-parse body multipart pada PUT, jadi pakai POST dengan _method=PUT. Kirim
+  remove_image=1 untuk menghapus gambar.
+}

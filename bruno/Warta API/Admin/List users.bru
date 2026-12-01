@@ -1,0 +1,29 @@
+meta {
+  name: List users
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base_url}}/api/admin/users?status=all&page=1
+  body: none
+  auth: inherit
+}
+
+script:post-response {
+  if (res.status === 200) {
+    // Only accounts created by "Auth / Register" in this collection, never the demo account.
+  const target = res.body.data.find((u) => u.can.delete && u.email.startsWith("bruno-"));
+    if (target) bru.setEnvVar("user_id", target.id);
+  }
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Butuh permission users.view (admin; member mendapat 403). status: all | active | unverified. Menyimpan ID akun uji bruno- ke user_id.
+}

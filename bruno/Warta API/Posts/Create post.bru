@@ -1,0 +1,37 @@
+meta {
+  name: Create post
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{base_url}}/api/posts
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "title": "Post dari Bruno",
+    "body": "<p>Halo dari <strong>Bruno</strong>.</p><ul><li>satu</li><li>dua</li></ul><script>alert(1)</script>"
+  }
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setEnvVar("post_id", res.body.data.id);
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+    expect(res.body.data.body).to.not.include("<script");
+    expect(res.body.data.body).to.include("<strong>Bruno</strong>");
+  });
+}
+
+docs {
+  body boleh HTML (dari editor) atau teks biasa. Server membangun ulang HTML dengan allowlist:
+  script, atribut event, dan tautan non-http(s) dibuang. ID post disimpan ke post_id.
+}

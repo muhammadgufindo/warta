@@ -1,0 +1,34 @@
+meta {
+  name: Register
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/api/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "Penguji Bruno",
+    "email": "bruno-{{$timestamp}}@warta.local",
+    "password": "Rahasia123",
+    "password_confirmation": "Rahasia123"
+  }
+}
+
+tests {
+  test("status 201", function () {
+    expect(res.status).to.equal(201);
+    expect(res.body.data.status).to.equal("unverified");
+    expect(res.body.data).to.not.have.property("token");
+  });
+}
+
+docs {
+  Membuat akun member yang belum terverifikasi dan mengirim email verifikasi (lokal: lihat Mailpit
+  di http://localhost:8025). Tidak mengembalikan token. Kata sandi minimal 8 karakter, huruf besar
+  dan kecil, serta angka. Di production tambahkan field turnstile_token.
+}

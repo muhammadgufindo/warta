@@ -1,0 +1,31 @@
+meta {
+  name: Register - validation error
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{base_url}}/api/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "",
+    "email": "bukan-email",
+    "password": "abc",
+    "password_confirmation": "xyz"
+  }
+}
+
+tests {
+  test("status 422", function () {
+    expect(res.status).to.equal(422);
+    expect(res.body.errors).to.have.keys(["name", "email", "password"]);
+  });
+}
+
+docs {
+  Contoh 422: pesan validasi per field dalam Bahasa Indonesia.
+}

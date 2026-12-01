@@ -1,0 +1,29 @@
+meta {
+  name: Create post - validation error
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{base_url}}/api/posts
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "title": "",
+    "body": ""
+  }
+}
+
+tests {
+  test("status 422", function () {
+    expect(res.status).to.equal(422);
+    expect(res.body.errors).to.have.keys(["title", "body"]);
+  });
+}
+
+docs {
+  Contoh 422: judul wajib (maks. 150), isi wajib (maks. 10.000 karakter teks).
+}

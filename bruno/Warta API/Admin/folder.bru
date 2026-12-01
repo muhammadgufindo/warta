@@ -1,0 +1,16 @@
+meta {
+  name: Admin
+  seq: 4
+}
+
+auth {
+  mode: bearer
+}
+
+auth:bearer {
+  token: {{admin_token}}
+}
+
+docs {
+  Endpoint khusus admin memakai variabel admin_token (diisi oleh "Admin login").
+}

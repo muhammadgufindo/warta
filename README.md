@@ -17,6 +17,7 @@ Demo: https://warta.anaverse.biz.id · Log publik: https://warta.anaverse.biz.id
 ├── compose.production.yaml  override produksi: image GHCR per commit, tanpa build di server
 ├── deploy/               cd-agent.py + unit systemd (deploy pull-based di server)
 ├── scripts/smoke_test.py uji end-to-end
+├── bruno/Warta API/      koleksi Bruno untuk menguji API
 ├── .github/workflows/    CI/CD GitHub Actions
 └── AGENTS.md             aturan pengembangan
 ```
@@ -119,6 +120,24 @@ curl -s -X PUT localhost:8080/api/posts/<uuid> -H "Authorization: Bearer $TOKEN"
 curl -s -X DELETE localhost:8080/api/posts/<uuid> -H "Authorization: Bearer $TOKEN"
 ```
 
+### Koleksi Bruno
+
+Folder `bruno/Warta API` berisi koleksi [Bruno](https://www.usebruno.com) untuk semua endpoint,
+lengkap dengan contoh 401/404/422 dan test otomatis. Buka folder itu di aplikasi Bruno, pilih
+environment `local`, isi `password` dan `admin_password` (variabel rahasia, tidak ikut ter-commit),
+lalu jalankan "Auth / Login": token tersimpan otomatis dan dipakai request lain.
+
+Jalankan semuanya dari terminal (27 request, semua lulus terhadap `docker compose`):
+
+```bash
+cd "bruno/Warta API"
+npx @usebruno/cli run --env local --env-var password=<DEMO_PASSWORD> --env-var admin_password=<ADMIN_PASSWORD>
+```
+
+"Verify email" dan "Reset password" butuh token dari email (lokal: Mailpit), isi ke `verify_token`
+atau `reset_token`. Di environment `production`, login lewat API membutuhkan Cloudflare Turnstile;
+masuk lewat browser lalu salin cookie `warta_token` ke variabel `token`.
+
 Mengganti gambar lewat multipart memakai `POST /api/posts/{id}` dengan field `_method=PUT`,
 karena PHP tidak mem-parse body multipart pada request PUT. Untuk JSON, `PUT` biasa tetap dipakai.
 
@@ -203,8 +222,8 @@ Next.js ke Laravel sehingga satu aksi bisa ditelusuri di kedua layanan.
 
 ## Kredit
 
-Foto halaman masuk: [Icons8 Team di Unsplash](https://unsplash.com/photos/woman-sitting-while-using-laptop-CrW-TbykPBQ)
-(Unsplash License, bebas dipakai), dikompres ke WebP 93 KB di `frontend/public/images/`.
+Foto halaman masuk: [Aliona Zahrai di Unsplash](https://unsplash.com/photos/laptop-notebook-pencil-and-coffee-cup-on-a-white-desk-NKmOzkCZ1dg)
+(Unsplash License, bebas dipakai), dikompres ke WebP 42 KB di `frontend/public/images/`.
 
 ## CI/CD
 

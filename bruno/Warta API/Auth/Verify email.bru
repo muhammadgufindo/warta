@@ -1,0 +1,35 @@
+meta {
+  name: Verify email
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{base_url}}/api/email/verify
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "token": "{{verify_token}}"
+  }
+}
+
+script:post-response {
+  if (res.status === 200) {
+    bru.setEnvVar("token", res.body.data.token);
+  }
+}
+
+tests {
+  test("200 dengan token dari email, 422 tanpa token", function () {
+    expect(res.status).to.equal(bru.getEnvVar("verify_token") ? 200 : 422);
+  });
+}
+
+docs {
+  Salin token dari tautan email (verify-email?token=...) ke variabel verify_token. Verifikasi
+  sekaligus masuk: token disimpan ke variabel token. Token verifikasi hanya bisa dipakai sekali
+  (pemakaian kedua 422).
+}

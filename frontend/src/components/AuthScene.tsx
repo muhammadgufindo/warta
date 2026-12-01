@@ -2,27 +2,25 @@
 
 import { usePathname } from 'next/navigation';
 import type { CSSProperties, ReactNode } from 'react';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 
 type Scene = 'login' | 'register' | 'forgot';
 
-// One timeline per scene: when each card enters (seconds), where it comes from, how it drifts.
-// Deterministic, so every visit plays the same short film over the photo.
+// One timeline per scene: when each element enters (seconds), where it comes from, how it drifts.
+// Deterministic, so every visit plays the same short film over the desk photo.
 const TIMELINE: Record<Scene, Record<string, { at: number; x?: string; y?: string; drift?: string }>> = {
   login: {
-    verified: { at: 0.45, x: '-18px', drift: '-7px' },
-    post: { at: 0.7, y: '22px', drift: '-5px' },
-    toolbar: { at: 0.95, x: '-16px', drift: '6px' },
+    window: { at: 0.15, y: '26px', drift: '-4px' },
+    editor: { at: 0.6, x: '-18px', drift: '-7px' },
+    verify: { at: 0.85, x: '18px', drift: '6px' },
   },
   register: {
-    step1: { at: 0.45, x: '-20px', drift: '-5px' },
-    step2: { at: 0.65, x: '-20px', drift: '-5px' },
-    step3: { at: 0.85, x: '-20px', drift: '-5px' },
-    mail: { at: 1.1, y: '18px', drift: '6px' },
+    window: { at: 0.15, y: '26px', drift: '-4px' },
+    steps: { at: 0.6, x: '-18px', drift: '-6px' },
   },
   forgot: {
-    link: { at: 0.45, x: '-18px', drift: '-7px' },
-    lock: { at: 0.7, y: '18px', drift: '6px' },
+    window: { at: 0.15, y: '26px', drift: '-4px' },
+    reset: { at: 0.6, x: '18px', drift: '6px' },
   },
 };
 
@@ -42,10 +40,67 @@ function Cue({ scene, id, className, children }: { scene: Scene; id: string; cla
   );
 }
 
-const card = 'rounded-2xl bg-white/95 shadow-[0_24px_50px_-20px_rgba(27,26,26,0.45)] backdrop-blur';
+// A feature card that says what it shows: an icon, a title, and one line of explanation.
+function Feature({ icon, title, text, children }: { icon: IconName; title: string; text: string; children?: ReactNode }) {
+  return (
+    <div className="w-60 space-y-3 rounded-2xl bg-white p-4 shadow-[0_24px_50px_-20px_rgba(27,26,26,0.4)]">
+      <div className="flex items-start gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+          <Icon name={icon} className="size-[18px]" />
+        </span>
+        <div>
+          <p className="text-sm font-bold text-ink">{title}</p>
+          <p className="text-xs leading-relaxed text-muted">{text}</p>
+        </div>
+      </div>
+      {children}
+    </div>
+  );
+}
 
-function Chip({ children }: { children: ReactNode }) {
-  return <div className={`flex items-center gap-2.5 px-3.5 py-2.5 text-[13px] font-semibold text-ink ${card}`}>{children}</div>;
+// A small mock of the Warta app: sidebar, then post rows (or a sign-up form).
+function AppWindow({ variant }: { variant: Scene }) {
+  return (
+    <div className="overflow-hidden rounded-2xl bg-white shadow-[0_40px_80px_-36px_rgba(27,26,26,0.5)]">
+      <div className="flex items-center gap-1.5 border-b border-base-300 px-4 py-2.5">
+        <span className="size-2.5 rounded-full bg-[#ff6159]" />
+        <span className="size-2.5 rounded-full bg-[#ffbd2e]" />
+        <span className="size-2.5 rounded-full bg-[#28c941]" />
+        <span className="ml-3 h-2 w-28 rounded-full bg-base-300" />
+      </div>
+      <div className="grid grid-cols-[28%_1fr]">
+        <div className="space-y-2 border-r border-base-300 p-3.5">
+          <div className="mb-3 flex items-center gap-2">
+            <span className="size-5 rounded-md bg-primary" />
+            <span className="h-2 w-12 rounded-full bg-ink/80" />
+          </div>
+          <div className="h-6 rounded-md bg-primary/10" />
+          <div className="h-6 rounded-md bg-base-200" />
+          <div className="h-6 rounded-md bg-base-200" />
+        </div>
+        <div className="space-y-2.5 p-3.5">
+          {variant === 'login' ? (
+            [0, 1, 2].map((row) => (
+              <div key={row} className="flex items-center gap-3 rounded-xl border border-base-300 p-2.5">
+                <span className={`size-9 shrink-0 rounded-lg ${row === 0 ? 'bg-gradient-to-br from-primary to-[#7c7aff]' : 'bg-base-200'}`} />
+                <span className="flex-1 space-y-1.5">
+                  <span className="block h-2 w-3/4 rounded-full bg-ink/75" />
+                  <span className="block h-2 w-1/2 rounded-full bg-base-300" />
+                </span>
+              </div>
+            ))
+          ) : (
+            <>
+              <div className="h-3 w-24 rounded-full bg-ink/80" />
+              <div className="h-8 rounded-lg bg-base-200" />
+              <div className="h-8 rounded-lg bg-base-200" />
+              <div className="h-8 rounded-lg bg-primary" />
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function AuthScene() {
@@ -54,86 +109,54 @@ export function AuthScene() {
   return (
     // Keyed by scene, so switching between sign-in and sign-up replays the timeline.
     <div key={scene} className="relative h-full min-h-[560px] overflow-hidden" aria-hidden="true">
-      {/* Photo: Icons8 Team on Unsplash (Unsplash License). */}
+      {/* Photo: Aliona Zahrai on Unsplash (Unsplash License). */}
       {/* eslint-disable-next-line @next/next/no-img-element -- static, already-compressed WebP */}
-      <img src="/images/login-workspace.webp" alt="" width={960} height={1240} className="scene-photo absolute inset-0 size-full object-cover object-[70%_center]" />
-      <div className="absolute inset-0 bg-gradient-to-tr from-[#1613ec]/25 via-transparent to-transparent" />
+      <img src="/images/login-desk.webp" alt="" width={960} height={1240} className="scene-photo absolute inset-0 size-full object-cover object-bottom" />
+
+      <Cue scene={scene} id="window" className="inset-x-0 top-[11%] flex justify-center">
+        <div className="w-[80%]">
+          <AppWindow variant={scene} />
+        </div>
+      </Cue>
 
       {scene === 'login' && (
         <>
-          <Cue scene={scene} id="verified" className="left-6 top-8">
-            <Chip>
-              <span className="grid size-7 place-items-center rounded-full bg-accent text-white"><Icon name="check" className="size-4" /></span>
-              Email terverifikasi
-            </Chip>
-          </Cue>
-          <Cue scene={scene} id="post" className="left-6 top-[26%] w-64">
-            <div className={`space-y-2 p-4 ${card}`}>
-              <div className="flex items-center justify-between">
-                <span className="badge badge-sm badge-primary badge-soft">Diterbitkan</span>
-                <span className="text-[11px] text-muted">2 menit baca</span>
+          <Cue scene={scene} id="editor" className="left-5 top-[46%]">
+            <Feature icon="pencil" title="Editor teks kaya" text="Tebal, miring, daftar, dan tautan.">
+              <div className="flex items-center gap-1 rounded-xl bg-base-200 p-1">
+                {(['bold', 'italic', 'underline', 'list', 'link'] as const).map((name, index) => (
+                  <span key={name} className={`grid size-8 place-items-center rounded-lg ${index === 0 ? 'bg-primary text-white' : 'text-ink'}`}>
+                    <Icon name={name} />
+                  </span>
+                ))}
               </div>
-              <p className="text-[15px] font-bold leading-snug text-ink">Rate limit login dengan Redis</p>
-              <p className="line-clamp-2 text-xs leading-relaxed text-muted">Tanpa rate limit, penyerang bisa mencoba ribuan kata sandi per menit.</p>
-              <div className="flex items-center gap-2 pt-1 text-xs">
-                <span className="grid size-6 place-items-center rounded-full bg-primary text-[10px] font-bold text-white">RP</span>
-                <span className="font-semibold text-ink">Rani Pratiwi</span>
-              </div>
-            </div>
+            </Feature>
           </Cue>
-          <Cue scene={scene} id="toolbar" className="bottom-[30%] left-10">
-            <div className={`flex items-center gap-1 p-1.5 ${card}`}>
-              {(['bold', 'italic', 'underline', 'list', 'link'] as const).map((name, index) => (
-                <span key={name} className={`grid size-8 place-items-center rounded-lg ${index === 0 ? 'bg-primary text-white' : 'text-ink'}`}>
-                  <Icon name={name} />
-                </span>
-              ))}
-            </div>
+          <Cue scene={scene} id="verify" className="right-5 top-[62%]">
+            <Feature icon="mail" title="Masuk lewat email" text="Klik tautan verifikasi, langsung masuk." />
           </Cue>
         </>
       )}
 
       {scene === 'register' && (
-        <>
-          <div className="absolute left-6 top-8 space-y-2.5">
-            {(
-              [
-                ['step1', 'Buat akun', true],
-                ['step2', 'Verifikasi email', false],
-                ['step3', 'Mulai menulis', false],
-              ] as const
-            ).map(([id, label, done], index) => (
-              <Cue key={id} scene={scene} id={id} className="relative">
-                <Chip>
-                  <span className={`grid size-7 place-items-center rounded-full text-[12px] font-bold ${done ? 'bg-accent text-white' : 'bg-primary/10 text-primary'}`}>
-                    {done ? <Icon name="check" className="size-4" /> : index + 1}
-                  </span>
-                  {label}
-                </Chip>
-              </Cue>
-            ))}
-          </div>
-          <Cue scene={scene} id="mail" className="bottom-[30%] left-8">
-            <Chip>
-              <span className="grid size-7 place-items-center rounded-full bg-primary text-white"><Icon name="mail" className="size-4" /></span>
-              Tautan verifikasi terkirim
-            </Chip>
-          </Cue>
-        </>
+        <Cue scene={scene} id="steps" className="left-5 top-[50%]">
+          <Feature icon="user" title="Cara daftar" text="Tiga langkah, tanpa menunggu.">
+            <ol className="space-y-2 text-xs font-semibold text-ink">
+              {['Isi nama, email, kata sandi', 'Klik tautan di email', 'Mulai menulis'].map((step, index) => (
+                <li key={step} className="flex items-center gap-2">
+                  <span className="grid size-5 place-items-center rounded-full bg-primary text-[10px] text-white">{index + 1}</span>
+                  {step}
+                </li>
+              ))}
+            </ol>
+          </Feature>
+        </Cue>
       )}
 
       {scene === 'forgot' && (
-        <>
-          <Cue scene={scene} id="link" className="left-6 top-8">
-            <Chip>
-              <span className="grid size-7 place-items-center rounded-full bg-primary text-white"><Icon name="link" className="size-4" /></span>
-              Tautan aman · berlaku 60 menit
-            </Chip>
-          </Cue>
-          <Cue scene={scene} id="lock" className="bottom-[30%] left-8">
-            <span className={`grid size-14 place-items-center text-primary ${card}`}><Icon name="lock" className="size-6" /></span>
-          </Cue>
-        </>
+        <Cue scene={scene} id="reset" className="right-5 top-[54%]">
+          <Feature icon="lock" title="Atur ulang kata sandi" text="Tautan aman di email, berlaku 60 menit dan sekali pakai." />
+        </Cue>
       )}
     </div>
   );

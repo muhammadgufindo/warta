@@ -1,0 +1,22 @@
+meta {
+  name: Delete user
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{base_url}}/api/admin/users/{{user_id}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status 200 (405 bila belum ada akun bruno- untuk dihapus)", function () {
+    expect(res.status).to.equal(bru.getEnvVar("user_id") ? 200 : 405);
+  });
+}
+
+docs {
+  Menghapus akun beserta post dan gambarnya, lalu mencabut semua sesinya. Akun admin tidak bisa
+  dihapus.
+}

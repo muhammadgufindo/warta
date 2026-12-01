@@ -1,0 +1,24 @@
+meta {
+  name: List posts
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}/api/posts?page=1
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.meta.per_page).to.equal(10);
+    expect(res.body.data.length).to.be.at.most(10);
+  });
+}
+
+docs {
+  Pagination server-side, 10 post per halaman, terbaru dulu. Item berisi excerpt (teks biasa),
+  penulis, gambar thumbnail, dan can.update / can.delete untuk user saat ini.
+}

@@ -1,0 +1,22 @@
+meta {
+  name: Version
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}/api/version
+  body: none
+  auth: none
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.revision).to.be.a("string");
+  });
+}
+
+docs {
+  Commit yang sedang berjalan di server. Dipakai CI untuk memastikan deploy selesai.
+}

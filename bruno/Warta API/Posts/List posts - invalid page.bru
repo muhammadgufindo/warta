@@ -1,0 +1,21 @@
+meta {
+  name: List posts - invalid page
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{base_url}}/api/posts?page=abc
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status 422", function () {
+    expect(res.status).to.equal(422);
+  });
+}
+
+docs {
+  Contoh 422 untuk parameter query.
+}

@@ -1,0 +1,23 @@
+headers {
+  Accept: application/json
+}
+
+auth {
+  mode: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  REST API Warta (Laravel). Jalankan request "Auth / Login" lebih dulu: token disimpan otomatis
+  ke variabel environment `token` dan dipakai semua request lain sebagai Bearer token.
+
+  Environment `local` menunjuk ke `docker compose` (http://localhost:8080) tanpa Turnstile, jadi
+  semua request bisa diuji langsung. Di `production`, login lewat API membutuhkan token Cloudflare
+  Turnstile; untuk menguji, masuk lewat browser lalu salin nilai cookie `warta_token`
+  (DevTools → Application → Cookies) ke variabel `token`.
+
+  Jalankan seluruh koleksi dari terminal: `npx @usebruno/cli run --env local` di folder ini.
+}

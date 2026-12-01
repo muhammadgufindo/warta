@@ -1,0 +1,22 @@
+meta {
+  name: Me
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{base_url}}/api/me
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.data).to.include.keys(["id", "name", "email", "role", "permissions"]);
+  });
+}
+
+docs {
+  Identitas dari snapshot sesi Redis, tanpa query database.
+}

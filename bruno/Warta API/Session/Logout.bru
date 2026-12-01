@@ -1,0 +1,21 @@
+meta {
+  name: Logout
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/api/logout
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("status 200", function () {
+    expect(res.status).to.equal(200);
+  });
+}
+
+docs {
+  Menghapus sesi di Redis. Token yang sama setelah ini menghasilkan 401.
+}
