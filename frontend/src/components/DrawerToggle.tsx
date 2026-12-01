@@ -18,7 +18,7 @@ export function DrawerToggle() {
 
 export function DrawerClose() {
   return (
-    <button type="button" onClick={() => setDrawer(false)} className="btn btn-ghost btn-square size-11 lg:hidden" aria-label="Tutup menu navigasi" aria-controls="app-sidebar">
+    <button type="button" onClick={() => setDrawer(false)} className="btn btn-ghost btn-square size-11 text-white hover:bg-white/10 lg:hidden" aria-label="Tutup menu navigasi" aria-controls="app-sidebar">
       <Icon name="x" className="size-5" />
     </button>
   );

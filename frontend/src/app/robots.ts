@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export default function robots(): MetadataRoute.Robots {
   const site = process.env.APP_URL ?? 'http://localhost:8080';
   return {
-    rules: { userAgent: '*', allow: ['/login', '/register'], disallow: ['/posts', '/admin', '/logs', '/verify-email', '/reset-password', '/api/'] },
+    rules: { userAgent: '*', allow: ['/login', '/register'], disallow: ['/dashboard', '/posts', '/users', '/admin', '/logs', '/verify-email', '/reset-password', '/api/'] },
     sitemap: `${site}/sitemap.xml`,
   };
 }

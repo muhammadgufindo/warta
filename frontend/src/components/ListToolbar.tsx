@@ -59,17 +59,17 @@ export function ListToolbar({ placeholder, filters = [], keep = [] }: { placehol
 
   return (
     <div className="flex flex-col gap-3 border-b border-base-300 p-3 lg:flex-row lg:items-center" aria-busy={pending}>
-      <label className="input input-sm h-10 w-full lg:max-w-sm">
+      <label className="input input-sm h-10 w-full lg:max-w-xs">
         <Icon name="search" className="size-4 text-muted" />
         <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={placeholder} aria-label={placeholder} className="grow" />
         {pending && <span className="loading loading-spinner loading-xs text-muted" aria-hidden="true" />}
       </label>
-      <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center lg:ml-auto lg:flex-nowrap">
         {filters.map((filter) => (
           <select
             key={filter.name}
             aria-label={filter.label}
-            className="select select-sm h-10 w-full bg-base-100 sm:w-44"
+            className="select select-sm h-10 w-full bg-base-100 sm:w-40"
             value={params.get(filter.name) ?? ''}
             onChange={(event) => apply({ [filter.name]: event.target.value })}
           >

@@ -82,7 +82,7 @@ function AppWindow({ variant }: { variant: Scene }) {
           {variant === 'login' ? (
             [0, 1, 2].map((row) => (
               <div key={row} className="flex items-center gap-3 rounded-xl border border-base-300 p-2.5">
-                <span className={`size-9 shrink-0 rounded-lg ${row === 0 ? 'bg-gradient-to-br from-primary to-[#7c7aff]' : 'bg-base-200'}`} />
+                <span className={`size-9 shrink-0 rounded-lg ${row === 0 ? 'bg-gradient-to-br from-primary to-gold' : 'bg-base-200'}`} />
                 <span className="flex-1 space-y-1.5">
                   <span className="block h-2 w-3/4 rounded-full bg-ink/75" />
                   <span className="block h-2 w-1/2 rounded-full bg-base-300" />

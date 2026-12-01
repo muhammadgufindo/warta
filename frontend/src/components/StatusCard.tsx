@@ -15,9 +15,9 @@ const DOTS = [
 type Props = { tone: 'success' | 'error' | 'info'; title: string; children: ReactNode; action: ReactNode };
 
 const TONES: Record<Props['tone'], { color: string; soft: string; mark: string; dots: string; alert: string; icon: IconName }> = {
-  success: { color: '#0f7a4a', soft: 'bg-success/10', mark: 'M30 49l12 12 22-24', dots: 'bg-success', alert: 'alert-success', icon: 'check' },
-  error: { color: '#c0262d', soft: 'bg-error/10', mark: 'M36 36l24 24M60 36L36 60', dots: 'bg-error', alert: 'alert-error', icon: 'alert' },
-  info: { color: '#1613ec', soft: 'bg-primary/10', mark: 'M48 34v18M48 61v1', dots: 'bg-primary', alert: 'alert-info', icon: 'alert' },
+  success: { color: 'var(--color-success)', soft: 'bg-success/10', mark: 'M30 49l12 12 22-24', dots: 'bg-success', alert: 'alert-success', icon: 'check' },
+  error: { color: 'var(--color-error)', soft: 'bg-error/10', mark: 'M36 36l24 24M60 36L36 60', dots: 'bg-error', alert: 'alert-error', icon: 'alert' },
+  info: { color: 'var(--color-primary)', soft: 'bg-primary/10', mark: 'M48 34v18M48 61v1', dots: 'bg-primary', alert: 'alert-info', icon: 'alert' },
 };
 
 // A roomy, animated card for one-off states: email verified, link expired, not found.
@@ -42,8 +42,8 @@ export function StatusCard({ tone, title, children, action }: Props) {
               />
             ))}
           <svg viewBox="0 0 96 96" className={`status-badge relative size-28 rounded-full ${t.soft}`}>
-            <circle className="draw-circle" cx="48" cy="48" r="30" fill="none" stroke={t.color} strokeWidth="4" strokeLinecap="round" transform="rotate(-90 48 48)" />
-            <path className="draw-mark" d={t.mark} fill="none" stroke={t.color} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+            <circle className="draw-circle" cx="48" cy="48" r="30" fill="none" style={{ stroke: t.color }} strokeWidth="4" strokeLinecap="round" transform="rotate(-90 48 48)" />
+            <path className="draw-mark" d={t.mark} fill="none" style={{ stroke: t.color }} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </div>
 

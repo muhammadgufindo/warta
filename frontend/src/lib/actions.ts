@@ -33,7 +33,7 @@ export async function login(_: FormState, formData: FormData): Promise<FormState
   }
 
   await setToken(result.body.data.token, result.body.data.expires_in);
-  redirect('/posts');
+  redirect('/dashboard');
 }
 
 export async function register(_: FormState, formData: FormData): Promise<FormState> {
@@ -66,7 +66,7 @@ export async function verifyEmail(token: string): Promise<FormState> {
   }
 
   await setToken(result.body.data.token, result.body.data.expires_in);
-  redirect('/posts?status=verified');
+  redirect('/dashboard?status=verified');
 }
 
 export async function resendVerification(_: FormState, formData: FormData): Promise<FormState> {
@@ -160,6 +160,7 @@ export async function createPost(_: FormState, formData: FormData): Promise<Form
   }
 
   revalidatePath('/posts');
+  revalidatePath('/dashboard');
   redirect(`/posts/${result.body.data.id}?status=${status === 'draft' ? 'draft-saved' : 'created'}`);
 }
 
@@ -178,6 +179,7 @@ export async function updatePost(id: string, _: FormState, formData: FormData): 
   }
 
   revalidatePath('/posts');
+  revalidatePath('/dashboard');
   redirect(`/posts/${id}?status=${status === 'draft' ? 'draft-saved' : 'updated'}`);
 }
 
@@ -188,6 +190,7 @@ export async function deletePost(id: string, _state: FormState, _formData: FormD
   }
 
   revalidatePath('/posts');
+  revalidatePath('/dashboard');
   redirect('/posts?status=deleted');
 }
 
@@ -197,7 +200,8 @@ export async function deleteUser(id: string, _state: FormState, _formData: FormD
     return fail(result, {});
   }
 
-  revalidatePath('/admin/users');
+  revalidatePath('/users');
   revalidatePath('/posts');
+  revalidatePath('/dashboard');
   return { success: 'Pengguna dan seluruh post-nya sudah dihapus.' };
 }

@@ -1,6 +1,134 @@
 @import "tailwindcss";
 
-/* Light only: one calm "paper and ink" theme. */
+/*
+ * Colors come from the Safarana theme presets: a deep primary for the sidebar and main actions,
+ * a warm accent for highlights, and a cream page. --theme-* is the single source of truth; each
+ * [data-palette] block on <html> swaps it, and DaisyUI plus the utilities below read it.
+ */
+:root,
+[data-palette="safarana"] {
+  --theme-primary: #145143;
+  --theme-primary-deep: #0B413A;
+  --theme-accent: #BE945D;
+  --theme-accent-light: #D9B072;
+  --theme-accent-dark: #9E7543;
+  --theme-bg: #F7F4EE;
+  --theme-bg-soft: #FAF4EA;
+  --theme-muted: #66716E;
+  --theme-border: #D8D2C6;
+}
+[data-palette="emerald"] {
+  --theme-primary: #134E4A;
+  --theme-primary-deep: #042F2E;
+  --theme-accent: #0F766E;
+  --theme-accent-light: #5EEAD4;
+  --theme-accent-dark: #115E59;
+  --theme-bg: #F0FDF4;
+  --theme-bg-soft: #ECFDF5;
+  --theme-muted: #4B5563;
+  --theme-border: #A7F3D0;
+}
+[data-palette="royal-blue"] {
+  --theme-primary: #1E3A5F;
+  --theme-primary-deep: #0F1B2D;
+  --theme-accent: #1E40AF;
+  --theme-accent-light: #93C5FD;
+  --theme-accent-dark: #1E3A8A;
+  --theme-bg: #F0F4FF;
+  --theme-bg-soft: #EFF6FF;
+  --theme-muted: #475569;
+  --theme-border: #C7D2FE;
+}
+[data-palette="navy-gold"] {
+  --theme-primary: #1B2A4A;
+  --theme-primary-deep: #0D1527;
+  --theme-accent: #C9A227;
+  --theme-accent-light: #E3C766;
+  --theme-accent-dark: #9C7C17;
+  --theme-bg: #F4F2EC;
+  --theme-bg-soft: #FAF7EE;
+  --theme-muted: #5B6273;
+  --theme-border: #D9D3C2;
+}
+[data-palette="ocean-teal"] {
+  --theme-primary: #0E4D64;
+  --theme-primary-deep: #072C3A;
+  --theme-accent: #E0A458;
+  --theme-accent-light: #F0C68E;
+  --theme-accent-dark: #B67C34;
+  --theme-bg: #EFF6F7;
+  --theme-bg-soft: #F6FAFB;
+  --theme-muted: #546A72;
+  --theme-border: #CFDFE3;
+}
+[data-palette="rose-gold"] {
+  --theme-primary: #4A2C30;
+  --theme-primary-deep: #2D1518;
+  --theme-accent: #B76E79;
+  --theme-accent-light: #F4C2C2;
+  --theme-accent-dark: #8B4251;
+  --theme-bg: #FDF4F4;
+  --theme-bg-soft: #FCE7E7;
+  --theme-muted: #6B5458;
+  --theme-border: #F0CCCC;
+}
+[data-palette="burgundy"] {
+  --theme-primary: #5C1A2B;
+  --theme-primary-deep: #2D0D14;
+  --theme-accent: #8B2635;
+  --theme-accent-light: #D4A574;
+  --theme-accent-dark: #6B1D2A;
+  --theme-bg: #F5E6D3;
+  --theme-bg-soft: #FAF0E1;
+  --theme-muted: #5B4A3F;
+  --theme-border: #E0CDB5;
+}
+[data-palette="desert-sand"] {
+  --theme-primary: #5A4632;
+  --theme-primary-deep: #2E2318;
+  --theme-accent: #C8955A;
+  --theme-accent-light: #E2BC8A;
+  --theme-accent-dark: #9C6E3C;
+  --theme-bg: #F7F1E8;
+  --theme-bg-soft: #FBF6EE;
+  --theme-muted: #6E6253;
+  --theme-border: #E2D3BE;
+}
+[data-palette="olive"] {
+  --theme-primary: #4B5320;
+  --theme-primary-deep: #262A10;
+  --theme-accent: #B8A04A;
+  --theme-accent-light: #D7C37A;
+  --theme-accent-dark: #8C7A33;
+  --theme-bg: #F5F4EA;
+  --theme-bg-soft: #FAF9F1;
+  --theme-muted: #63664F;
+  --theme-border: #DAD6BE;
+}
+[data-palette="charcoal"] {
+  --theme-primary: #2F3437;
+  --theme-primary-deep: #16191B;
+  --theme-accent: #C8A165;
+  --theme-accent-light: #DFC293;
+  --theme-accent-dark: #9C7A45;
+  --theme-bg: #F4F3F1;
+  --theme-bg-soft: #F9F8F6;
+  --theme-muted: #64686B;
+  --theme-border: #D9D6D0;
+}
+[data-palette="lavender"] {
+  --theme-primary: #5B4B8A;
+  --theme-primary-deep: #2F2552;
+  --theme-accent: #E8A87C;
+  --theme-accent-light: #F5C9A8;
+  --theme-accent-dark: #C47F52;
+  --theme-bg: #F3F0F8;
+  --theme-bg-soft: #F8F6FB;
+  --theme-muted: #62597A;
+  --theme-border: #DCD5EA;
+}
+
+/* Light only. */
 @plugin "daisyui" {
   themes: false;
 }
@@ -11,28 +139,28 @@
   prefersdark: false;
   color-scheme: light;
   --color-base-100: #ffffff;
-  --color-base-200: #f5f4fb;
-  --color-base-300: #e6e4f0;
-  --color-base-content: #1b1a1a;
-  --color-primary: #1613ec;
+  --color-base-200: var(--theme-bg);
+  --color-base-300: var(--theme-border);
+  --color-base-content: #1f2a28;
+  --color-primary: var(--theme-primary);
   --color-primary-content: #ffffff;
-  --color-secondary: #514448;
+  --color-secondary: var(--theme-accent-dark);
   --color-secondary-content: #ffffff;
-  --color-accent: #10b981;
+  --color-accent: var(--theme-accent);
   --color-accent-content: #ffffff;
-  --color-neutral: #1b1a1a;
-  --color-neutral-content: #f5f4fb;
-  --color-info: #1d5fd1;
-  --color-info-content: #eff5ff;
-  --color-success: #0f7a4a;
-  --color-success-content: #ecfdf5;
-  --color-warning: #9a4a06;
-  --color-warning-content: #fff8eb;
-  --color-error: #c0262d;
-  --color-error-content: #fff1f2;
+  --color-neutral: var(--theme-primary-deep);
+  --color-neutral-content: #ffffff;
+  --color-info: #477d95;
+  --color-info-content: #ffffff;
+  --color-success: #2f7d62;
+  --color-success-content: #ffffff;
+  --color-warning: #c18a32;
+  --color-warning-content: #ffffff;
+  --color-error: #b95353;
+  --color-error-content: #ffffff;
   --radius-selector: 0.5rem;
-  --radius-field: 0.75rem;
-  --radius-box: 1.25rem;
+  --radius-field: 0.625rem;
+  --radius-box: 0.875rem;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
   --border: 1px;
@@ -42,11 +170,16 @@
 
 @theme {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  /* Secondary text that still passes WCAG AA (>=4.5:1) on white and on the lilac base. */
-  --color-muted: #5b5a72;
-  --color-ink: #1b1a1a;
-  --color-lilac: #f5f4fb;
-  --color-lilac-deep: #ebe9fa;
+  --color-muted: var(--theme-muted);
+  --color-ink: #1f2a28;
+  /* Page background (named lilac before the palettes existed). */
+  --color-lilac: var(--theme-bg);
+  --color-lilac-deep: var(--theme-bg-soft);
+  --color-brand: var(--theme-primary);
+  --color-brand-deep: var(--theme-primary-deep);
+  --color-gold: var(--theme-accent);
+  --color-gold-light: var(--theme-accent-light);
+  --color-gold-dark: var(--theme-accent-dark);
 }
 
 html {
@@ -58,11 +191,11 @@ body {
   background-color: var(--color-lilac);
 }
 
-/* Soft filled fields: tinted at rest, white with a primary ring when focused. */
+/* Fields: white with a warm border at rest, a primary ring when focused. */
 .input,
 .textarea {
-  background-color: var(--color-lilac);
-  border-color: transparent;
+  background-color: #fff;
+  border-color: var(--theme-border);
   transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 .input:focus-within,
@@ -99,10 +232,10 @@ body {
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
 }
 .btn-primary:not(:disabled):hover {
-  background-color: #0d0ab8;
-  border-color: #0d0ab8;
+  background-color: var(--theme-primary-deep);
+  border-color: var(--theme-primary-deep);
   transform: translateY(-1px);
-  box-shadow: 0 10px 20px -8px rgb(22 19 236 / 0.55);
+  box-shadow: 0 10px 20px -8px color-mix(in oklab, var(--theme-primary) 55%, transparent);
 }
 .btn-primary:not(:disabled):active {
   transform: translateY(0);
@@ -169,7 +302,7 @@ body {
 .prose-warta ol { list-style: decimal; padding-left: 1.4em; }
 .prose-warta li + li { margin-top: 0.35em; }
 .prose-warta blockquote {
-  border-left: 3px solid var(--color-primary);
+  border-left: 3px solid var(--theme-accent);
   padding: 0.25em 0 0.25em 1em;
   color: var(--color-muted);
   font-style: italic;
@@ -183,8 +316,8 @@ body {
   padding: 0.1em 0.35em;
 }
 .prose-warta pre {
-  background: #17162b;
-  color: #ecebff;
+  background: var(--theme-primary-deep);
+  color: #f7f4ee;
   border-radius: 0.75rem;
   padding: 1em 1.1em;
   overflow-x: auto;
@@ -251,4 +384,48 @@ body {
 .scene-photo { animation: photo-in 1400ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @media (prefers-reduced-motion: reduce) {
   .scene-photo { animation: none; }
+}
+
+/* Sidebar on the deep primary, as in Safarana: muted links, an accent bar on the active one. */
+.sidebar-surface {
+  background: linear-gradient(180deg, var(--theme-primary) 0%, var(--theme-primary-deep) 100%);
+  color: #fff;
+}
+.sidebar-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.5rem;
+  border-radius: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  color: rgb(255 255 255 / 0.75);
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: background-color 150ms, color 150ms;
+}
+.sidebar-link > svg { color: rgb(255 255 255 / 0.55); }
+.sidebar-link:hover { background: rgb(255 255 255 / 0.06); color: #fff; }
+.sidebar-link[aria-current="page"] { background: rgb(255 255 255 / 0.11); color: #fff; }
+.sidebar-link[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset-block: 0.625rem;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--theme-accent);
+}
+.sidebar-link[aria-current="page"] > svg { color: var(--theme-accent-light); }
+.sidebar-surface :focus-visible { outline-color: #fff; }
+
+/* The accent button (sidebar "Tulis post"). */
+.btn-gold {
+  background-color: var(--theme-accent);
+  border-color: var(--theme-accent);
+  color: #fff;
+}
+.btn-gold:not(:disabled):hover {
+  background-color: var(--theme-accent-dark);
+  border-color: var(--theme-accent-dark);
 }

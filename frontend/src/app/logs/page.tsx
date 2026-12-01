@@ -45,7 +45,7 @@ export default async function LogsPage({ searchParams }: { searchParams: SearchP
     <main className="min-h-dvh bg-lilac">
       <header className="border-b border-base-300 bg-base-100">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <Link href="/posts" className="rounded-field" aria-label="Warta">
+          <Link href="/dashboard" className="rounded-field" aria-label="Warta">
             <Wordmark markClassName="size-8" />
           </Link>
           <span className="text-muted" aria-hidden="true">/</span>

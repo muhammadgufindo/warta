@@ -26,8 +26,9 @@ Demo: https://warta.anaverse.biz.id · Log publik: https://warta.anaverse.biz.id
 
 - **Auth (token-based)**: `POST /api/register`, `POST /api/login` (mengembalikan token),
   `POST /api/logout`.
-- **Dashboard**: ringkasan (total post dengan grafik 14 hari, post saya, pengguna) dan data
-  table bertab Post/Pengguna dengan pencarian, filter, urutan, dan menu aksi per baris.
+- **Navigasi**: sidebar dengan tombol Tulis post dan menu Dashboard, Post, Pengguna, Log aplikasi.
+  Dashboard (`/dashboard`) berisi ringkasan (grafik 14 hari), post terbaru, dan draf saya; `/posts`
+  dan `/users` berupa data table dengan pencarian, filter, urutan, dan menu aksi per baris.
 - **Post CRUD** (semua butuh login): `GET /api/posts` (10 per halaman, server-side; filter opsional
   `q`, `mine`, `drafts`, `has_image`, `sort`),
   `GET /api/posts/{id}`, `POST /api/posts`, `PUT /api/posts/{id}`, `DELETE /api/posts/{id}`.
@@ -54,7 +55,7 @@ Demo: https://warta.anaverse.biz.id · Log publik: https://warta.anaverse.biz.id
 - **Cloudflare Turnstile** di login, daftar, dan lupa kata sandi (aktif bila kunci diisi).
 - **RBAC**: role `member` dan `admin` dengan permission eksplisit.
 - **Log**: JSON satu baris per record ke stdout dan file harian, plus halaman publik `/logs`.
-- **UI**: DaisyUI, tema light (Plus Jakarta Sans, indigo di atas lilac), responsif mulai 360 px,
+- **UI**: DaisyUI, tema light dengan 11 preset warna dari sistem tema Safarana (default hijau-emas, bisa diganti di sidebar), Plus Jakarta Sans, responsif mulai 360 px,
   lolos axe tanpa pelanggaran serius, dan 404 yang benar untuk URL tak dikenal.
 
 Status code: `200`, `201`, `401` (token tidak ada/invalid), `403` (bukan pemilik / email belum

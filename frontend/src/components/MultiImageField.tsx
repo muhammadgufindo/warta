@@ -1,14 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState, type DragEvent } from 'react';
-import { ACCEPTED_IMAGE_TYPES, compressImage, formatBytes, MAX_SOURCE_BYTES } from '@/lib/image';
+import { ACCEPTED_IMAGE_TYPES, compressImage, MAX_SOURCE_BYTES } from '@/lib/image';
 import { FieldError } from './FieldError';
 import { Icon } from './Icon';
 
 export const MAX_IMAGES = 6;
 
 export type ExistingImage = { id: string; url: string; thumb_url: string };
-type NewImage = { key: string; file: File; preview: string; before: number };
+type NewImage = { key: string; file: File; preview: string };
 
 type Props = {
   existing?: ExistingImage[];
@@ -60,7 +60,7 @@ export function MultiImageField({ existing = [], serverErrors, onChange }: Props
     for (const file of accepted.slice(0, room)) {
       try {
         const compressed = await compressImage(file);
-        next.push({ key: `${file.name}-${file.size}-${next.length}-${compressed.size}`, file: compressed, preview: URL.createObjectURL(compressed), before: file.size });
+        next.push({ key: `${file.name}-${file.size}-${next.length}-${compressed.size}`, file: compressed, preview: URL.createObjectURL(compressed) });
       } catch {
         setError(`"${file.name}" tidak dapat diproses.`);
       }
@@ -85,7 +85,7 @@ export function MultiImageField({ existing = [], serverErrors, onChange }: Props
     report(kept, next, busy);
   }
 
-  function onDrop(event: DragEvent<HTMLLabelElement>) {
+  function onDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault();
     setDragging(false);
     if (!busy && event.dataTransfer.files.length) addFiles(event.dataTransfer.files);
@@ -94,7 +94,6 @@ export function MultiImageField({ existing = [], serverErrors, onChange }: Props
   const count = kept.length + added.length;
   const full = count >= MAX_IMAGES;
   const messages = error ? [error] : serverErrors;
-  const saved = added.reduce((sum, image) => sum + (image.before - image.file.size), 0);
 
   return (
     <div className="fieldset min-w-0">
@@ -104,26 +103,6 @@ export function MultiImageField({ existing = [], serverErrors, onChange }: Props
         </span>
         <span className="text-xs tabular-nums text-muted">{count}/{MAX_IMAGES}</span>
       </div>
-
-      {count > 0 && (
-        <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6" aria-label="Gambar terpilih">
-          {[...kept.map((image) => ({ key: image.id, src: image.thumb_url, onRemove: () => removeExisting(image.id) })), ...added.map((image) => ({ key: image.key, src: image.preview, onRemove: () => removeAdded(image.key) }))].map((item, index) => (
-            <li key={item.key} className="group relative aspect-square overflow-hidden rounded-xl border border-base-300 bg-base-200">
-              {/* eslint-disable-next-line @next/next/no-img-element -- local blob or compressed WebP */}
-              <img src={item.src} alt={`Gambar ${index + 1}`} className="size-full object-cover" />
-              {index === 0 && <span className="badge badge-primary badge-sm absolute bottom-1.5 left-1.5">Sampul</span>}
-              <button
-                type="button"
-                onClick={item.onRemove}
-                className="btn btn-circle btn-xs absolute right-1.5 top-1.5 border-0 bg-white/90 opacity-100 shadow transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
-                aria-label={`Hapus gambar ${index + 1}`}
-              >
-                <Icon name="x" className="size-3.5" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
 
       <input
         ref={inputRef}
@@ -138,29 +117,64 @@ export function MultiImageField({ existing = [], serverErrors, onChange }: Props
         className="peer sr-only"
       />
 
-      {!full && (
-        <label
-          htmlFor="images"
-          onDragOver={(event) => {
-            event.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={onDrop}
-          className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-box border-2 border-dashed px-4 py-9 text-center transition-all peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary ${
-            dragging ? 'scale-[1.01] border-primary bg-primary/5' : 'border-base-300 bg-base-200/50 hover:border-primary/50 hover:bg-primary/5'
-          } ${busy ? 'pointer-events-none opacity-70' : ''}`}
-        >
-          <span className={`grid size-12 place-items-center rounded-2xl transition-colors ${dragging ? 'bg-primary text-white' : 'bg-primary/10 text-primary'}`}>
-            {busy ? <span className="loading loading-spinner loading-sm" aria-hidden="true" /> : <Icon name="upload" className="size-5" />}
-          </span>
-          <span className="text-sm font-semibold">{busy ? 'Mengompres gambar…' : dragging ? 'Lepaskan untuk menambahkan' : 'Klik atau tarik gambar ke sini'}</span>
-          <span className="text-xs text-muted">JPG, PNG, atau WebP · bisa beberapa sekaligus · sisa {MAX_IMAGES - count}</span>
-        </label>
-      )}
-      {saved > 0 && !busy && (
-        <p className="label" role="status">Dikompres di browser, hemat {formatBytes(saved)}.</p>
-      )}
+      {/* One box: selected images and the add tile live inside it, and a drop anywhere on it adds files. */}
+      <div
+        onDragOver={(event) => {
+          event.preventDefault();
+          if (!full) setDragging(true);
+        }}
+        onDragLeave={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+        }}
+        onDrop={onDrop}
+        className={`rounded-box border-2 border-dashed transition-all peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary ${
+          dragging ? 'scale-[1.01] border-primary bg-primary/5' : 'border-base-300 bg-base-200/50'
+        } ${count === 0 ? '' : 'p-3'}`}
+      >
+        {count === 0 ? (
+          <label
+            htmlFor="images"
+            className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-box px-4 py-9 text-center transition-colors hover:bg-primary/5 ${busy ? 'pointer-events-none opacity-70' : ''}`}
+          >
+            <span className={`grid size-12 place-items-center rounded-2xl transition-colors ${dragging ? 'bg-primary text-white' : 'bg-primary/10 text-primary'}`}>
+              {busy ? <span className="loading loading-spinner loading-sm" aria-hidden="true" /> : <Icon name="upload" className="size-5" />}
+            </span>
+            <span className="text-sm font-semibold">{busy ? 'Mengompres gambar…' : dragging ? 'Lepaskan untuk menambahkan' : 'Klik atau tarik gambar ke sini'}</span>
+            <span className="text-xs text-muted">JPG, PNG, atau WebP · maks. {MAX_IMAGES} gambar</span>
+          </label>
+        ) : (
+          <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6" aria-label="Gambar terpilih">
+            {[...kept.map((image) => ({ key: image.id, src: image.thumb_url, onRemove: () => removeExisting(image.id) })), ...added.map((image) => ({ key: image.key, src: image.preview, onRemove: () => removeAdded(image.key) }))].map((item, index) => (
+              <li key={item.key} className="group relative aspect-square overflow-hidden rounded-xl border border-base-300 bg-base-100">
+                {/* eslint-disable-next-line @next/next/no-img-element -- local blob or compressed WebP */}
+                <img src={item.src} alt={`Gambar ${index + 1}`} className="size-full object-cover" />
+                {index === 0 && <span className="badge badge-primary badge-sm absolute bottom-1.5 left-1.5">Sampul</span>}
+                <button
+                  type="button"
+                  onClick={item.onRemove}
+                  className="btn btn-circle btn-xs absolute right-1.5 top-1.5 border-0 bg-white/90 opacity-100 shadow transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                  aria-label={`Hapus gambar ${index + 1}`}
+                >
+                  <Icon name="x" className="size-3.5" />
+                </button>
+              </li>
+            ))}
+            {!full && (
+              <li>
+                <label
+                  htmlFor="images"
+                  className={`flex aspect-square cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed text-primary transition-colors ${
+                    dragging ? 'border-primary bg-primary/10' : 'border-primary/30 bg-base-100 hover:border-primary hover:bg-primary/5'
+                  } ${busy ? 'pointer-events-none opacity-70' : ''}`}
+                >
+                  {busy ? <span className="loading loading-spinner loading-sm" aria-hidden="true" /> : <Icon name="plus" className="size-5" />}
+                  <span className="text-xs font-semibold">{busy ? 'Mengompres…' : 'Tambah'}</span>
+                </label>
+              </li>
+            )}
+          </ul>
+        )}
+      </div>
       <FieldError id="images-error" messages={messages ?? undefined} />
     </div>
   );

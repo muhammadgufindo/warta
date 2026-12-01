@@ -4,7 +4,7 @@ const TOKEN_COOKIE = 'warta_token';
 const GUEST_ONLY = new Set(['/login', '/register', '/forgot-password']);
 // Only these paths need a session. Every other path renders normally, so an unknown URL gets
 // a real 404 instead of a redirect to the sign-in page.
-const PRIVATE = /^\/(?:$|posts(?:\/|$)|admin(?:\/|$))/;
+const PRIVATE = /^\/(?:$|dashboard(?:\/|$)|posts(?:\/|$)|users(?:\/|$)|admin(?:\/|$))/;
 
 /**
  * Optimistic routing only: redirects by cookie presence and tags each request with a
@@ -18,7 +18,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
   if (hasToken && GUEST_ONLY.has(pathname)) {
-    return NextResponse.redirect(new URL('/posts', request.url));
+    return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 
   const headers = new Headers(request.headers);

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon, type IconName } from './Icon';
 
-type NavLink = { href: string; label: string; icon: IconName; exact: boolean; badge?: number | null };
+type NavLink = { href: string; label: string; icon: IconName; exact: boolean; badge?: number | null; badgeLabel?: string };
 
 function closeDrawer() {
   const toggle = document.getElementById('app-drawer');
@@ -17,7 +17,7 @@ export function NavGroup({ label, links }: { label?: string; links: NavLink[] })
 
   return (
     <div>
-      {label && <p className="px-3 pb-2 text-xs font-semibold text-muted">{label}</p>}
+      {label && <p className="px-3 pb-2 text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-white/50">{label}</p>}
       <ul className="space-y-1">
         {links.map((link) => {
           const active = link.exact ? pathname === link.href : pathname === link.href || pathname.startsWith(`${link.href}/`);
@@ -27,13 +27,11 @@ export function NavGroup({ label, links }: { label?: string; links: NavLink[] })
                 href={link.href}
                 onClick={closeDrawer}
                 aria-current={active ? 'page' : undefined}
-                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
-                  active ? 'bg-primary/10 font-semibold text-primary' : 'font-medium text-ink hover:bg-base-200'
-                }`}
+                className="sidebar-link"
               >
-                <Icon name={link.icon} className={`size-[18px] ${active ? 'text-primary' : 'text-muted'}`} />
+                <Icon name={link.icon} className="size-[18px]" />
                 <span className="flex-1">{link.label}</span>
-                {link.badge ? <span className="badge badge-sm badge-primary" aria-label={`${link.badge} menunggu`}>{link.badge}</span> : null}
+                {link.badge ? <span className="badge badge-sm border-0 bg-white/15 text-white" aria-label={`${link.badge} ${link.badgeLabel ?? ''}`.trim()}>{link.badge}</span> : null}
               </Link>
             </li>
           );

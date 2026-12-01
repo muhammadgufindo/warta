@@ -50,7 +50,7 @@ harus punya alasan konkret.
 ├── frontend/                    Next.js 16, App Router, Bun
 │   └── src/
 │       ├── app/(auth)           login, register (split screen)
-│       ├── app/(app)            shell (drawer), dashboard /posts (tab Post & Pengguna), detail, form
+│       ├── app/(app)            shell (drawer), /dashboard, /posts (tabel + detail + form), /users
 │       ├── app/logs             log publik (read-only)
 │       ├── app/verify-email     tautan verifikasi email
 │       ├── components/          komponen kecil yang dipakai ulang
@@ -172,21 +172,28 @@ Jangan menambah folder atau layer tanpa kebutuhan nyata.
 
 ## UI dan design system
 
-Referensi: shot Dribbble "Sign in & Sign up – Contractbook" dan pola login/sidebar dari Pinterest.
+Referensi: tata letak login dari shot Dribbble "Sign in & Sign up – Contractbook"; warna, sidebar, dan
+dashboard mengikuti project Safarana.
 Halaman masuk berupa kartu berbingkai di atas latar lilac: ilustrasi produk (mockup Warta dari
 HTML/CSS) dengan kartu melayang di kiri, form di kanan. Animasi mengikuti prinsip opuscar: satu
 timeline per adegan (masuk/daftar/lupa sandi) menentukan kapan tiap elemen muncul, deterministik.
 
 - **Light mode saja** (`data-theme="warta"`, `color-scheme: light`); tidak ada tema gelap.
 - Font: **Plus Jakarta Sans** via `next/font` untuk seluruh UI (tanpa serif).
-- Token: primary indigo `#1613EC`, ink `#1B1A1A`, lilac `#F5F4FB` (latar), lilac-deep
-  `#EBE9FA`, base-300 `#E6E4F0`, accent hijau `#10B981`, `--color-muted` `#5B5A72` untuk teks
-  sekunder (lolos AA). Jangan memakai `text-base-content/xx` untuk teks; pakai `text-muted`.
-- Input bergaya filled (lilac, tanpa garis) yang menjadi putih dengan cincin primary saat fokus.
+- Warna dari sistem tema **Safarana** (`~/safarana`): token `--theme-*` (primary, primary-deep,
+  accent, bg, muted, border) di `globals.css`, 11 preset `[data-palette]` (default `safarana`
+  hijau #145143 + emas #BE945D, latar krem #F7F4EE). DaisyUI dan utility (`brand`, `gold`, `lilac`
+  = latar, `muted`, `ink`) membaca token itu. Jangan menulis hex baru di komponen, dan jangan
+  memakai `text-base-content/xx` untuk teks; pakai `text-muted`.
+- Pemilih tema di sidebar (`ThemePicker`) menyimpan pilihan di `localStorage` (`warta:palette`);
+  skrip kecil di `<head>` memasangnya sebelum paint. Status (success/warning/error/info) memakai
+  warna semantik Safarana, bukan warna brand.
+- Sidebar gelap ala Safarana (`.sidebar-surface`, `.sidebar-link` dengan garis aksen pada menu
+  aktif), tombol Tulis post `btn-gold`. Input putih dengan border hangat, cincin primary saat fokus.
 - Interaksi terlihat: tombol primary menggelap + naik 1 px, link bergaris bawah yang menebal,
   baris daftar ter-highlight. Gerak halus `animate-rise` dimatikan saat reduced motion.
 - Skip link di setiap shell; tombol menu ponsel adalah `<button>`; sidebar ramping dengan satu
-  menu (Dashboard) dan baris akun di bawah; konten selebar layar; Turnstile tinggi tetap 65 px.
+  tombol Tulis post, grup Menu (Dashboard, Post, Pengguna) dan Sistem (Log), baris akun di bawah; konten selebar layar; Turnstile tinggi tetap 65 px.
 - Daftar data memakai DaisyUI `table` dengan `ListToolbar` (cari + filter di URL, server-side),
   menu aksi per baris (`dropdown`), dan dialog hapus di luar dropdown.
 - Pesan memakai komponen DaisyUI `alert` (status, error form, petunjuk validasi).

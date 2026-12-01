@@ -8,7 +8,7 @@ export const contentType = 'image/png';
 export default function OpengraphImage() {
   return new ImageResponse(
     (
-      <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '64px 72px', background: '#0b3f49', color: '#eef4f2' }}>
+      <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '64px 72px', background: '#145143', color: '#f7f4ee' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 26, opacity: 0.75, borderBottom: '1px solid rgba(255,255,255,0.25)', paddingBottom: 18 }}>
           <span>Ruang tulis bersama</span>
           <span>warta.anaverse.biz.id</span>
