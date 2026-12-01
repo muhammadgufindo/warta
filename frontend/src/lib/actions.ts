@@ -56,6 +56,19 @@ export async function register(_: FormState, formData: FormData): Promise<FormSt
   redirect('/login?status=registered');
 }
 
+// Called from the verification page after it loads, so link scanners that only fetch the page
+// cannot use up the single-use token.
+export async function verifyEmail(token: string): Promise<FormState> {
+  const result = await api<{ data: AuthPayload }>('/api/email/verify', { method: 'POST', auth: false, body: { token } });
+
+  if (!result.ok) {
+    return { message: result.status === 429 ? 'Terlalu banyak percobaan. Tunggu sebentar lalu buka tautan lagi.' : 'Tautan verifikasi tidak valid atau sudah kedaluwarsa. Masuk untuk meminta tautan baru.' };
+  }
+
+  await setToken(result.body.data.token, result.body.data.expires_in);
+  redirect('/posts?status=verified');
+}
+
 export async function resendVerification(_: FormState, formData: FormData): Promise<FormState> {
   const email = text(formData, 'email').trim();
   const result = await api('/api/email/resend', { method: 'POST', auth: false, body: { email } });
@@ -169,16 +182,6 @@ export async function deletePost(id: string, _state: FormState, _formData: FormD
 
   revalidatePath('/posts');
   redirect('/posts?status=deleted');
-}
-
-export async function approveUser(id: string, _state: FormState, _formData: FormData): Promise<FormState> {
-  const result = await api(`/api/admin/users/${id}/approve`, { method: 'POST' });
-  if (!result.ok) {
-    return fail(result, {});
-  }
-
-  revalidatePath('/admin/users');
-  return { success: 'Pengguna disetujui dan sudah diberi tahu lewat email.' };
 }
 
 export async function deleteUser(id: string, _state: FormState, _formData: FormData): Promise<FormState> {

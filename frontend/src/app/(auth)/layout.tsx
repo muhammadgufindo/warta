@@ -1,36 +1,29 @@
 import Link from 'next/link';
+import { AuthScene } from '@/components/AuthScene';
 import { Wordmark } from '@/components/Wordmark';
-import { editionLine } from '@/lib/format';
 
-export const dynamic = 'force-dynamic';
-
-// Split screen: a newspaper front page on the left, the form on the right.
+// A framed card on the lilac page: the animated product scene on the left, the form on the right.
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  const edition = editionLine();
-
   return (
     <>
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-field focus:bg-base-100 focus:px-4 focus:py-2 focus:shadow">
         Lewati ke formulir
       </a>
-      <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <aside className="relative flex flex-col overflow-hidden bg-[#0b3f49] px-5 pb-6 pt-5 text-[#eef4f2] sm:px-10 lg:px-14 lg:py-12" aria-label="Tentang Warta">
-          <p className="border-b border-white/20 pb-3 font-mono text-[11px] text-white/75 sm:text-xs">{edition}</p>
+      <div className="flex min-h-dvh bg-lilac p-0 sm:p-5 lg:p-8">
+        <div className="mx-auto grid w-full max-w-[1180px] overflow-hidden bg-base-100 sm:rounded-[1.75rem] sm:shadow-[0_40px_90px_-40px_rgba(27,26,26,0.28)] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+          <aside className="relative m-3 hidden overflow-hidden rounded-[1.25rem] bg-lilac-deep lg:block" aria-label="Ilustrasi Warta">
+            <AuthScene />
+          </aside>
 
-          <div className="pt-4 lg:mt-auto lg:pb-4">
-            <Link href="/login" aria-label="Warta, ke halaman masuk" className="rule-hover inline-block focus-visible:outline-[#f7f8f6] focus-visible:outline-offset-4">
-              <Wordmark className="text-[3.5rem] sm:text-7xl lg:text-[8.5rem]" />
+          <main id="main-content" className="flex flex-col px-6 py-8 sm:px-12 lg:px-16 lg:py-10">
+            <Link href="/login" className="w-fit rounded-field" aria-label="Warta, ke halaman masuk">
+              <Wordmark />
             </Link>
-            <p className="mt-2 max-w-md font-serif text-lg italic leading-snug text-white/85 lg:mt-5 lg:text-3xl">
-              Tulis, bagikan, dan kelola tulisan Anda dari satu meja redaksi.
-            </p>
-          </div>
-
-        </aside>
-
-        <main id="main-content" className="flex flex-col items-center justify-start gap-10 bg-[var(--color-paper)] px-4 py-8 sm:px-8 lg:justify-center lg:py-12">
-          <div className="w-full max-w-[25rem]">{children}</div>
-        </main>
+            <div className="flex flex-1 items-center py-10">
+              <div className="mx-auto w-full max-w-sm">{children}</div>
+            </div>
+          </main>
+        </div>
       </div>
     </>
   );

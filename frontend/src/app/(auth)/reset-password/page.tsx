@@ -14,8 +14,8 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
 
   return (
     <div className="space-y-7">
-      <header className="space-y-2">
-        <h1 className="font-serif text-[2.75rem] leading-none tracking-tight">Kata sandi baru</h1>
+      <header className="space-y-1.5">
+        <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">Kata sandi baru</h1>
       </header>
       {valid && token ? (
         <ResetPasswordForm token={token} />

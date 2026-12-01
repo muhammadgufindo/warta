@@ -4,7 +4,7 @@
 Usage (local stack from compose.yaml with COMPOSE_PROFILES=local):
     python3 scripts/smoke_test.py http://127.0.0.1:8080 warta .env http://127.0.0.1:8025
 
-It registers, verifies, approves, and deletes a throwaway account, creates and deletes posts,
+It registers, verifies (which signs in), and deletes a throwaway account, creates and deletes posts,
 counts SQL queries through the MariaDB general log, and inspects Redis keys. Takes ~2 minutes
 because it waits for the login rate-limit window once.
 """
@@ -101,11 +101,13 @@ msg, tokens = inbox_tokens(email)
 check("verification email delivered (Mailpit)", tokens, "no email")
 check("email sent from noreply@anaverse.biz.id", msg and msg["From"]["Address"] == "noreply@anaverse.biz.id", msg and msg["From"])
 verify_token = tokens[-1] if tokens else "x"
-s, j = req("POST", "/api/email/verify", {"token": verify_token}); check("verify email -> 200 pending", s == 200 and j["data"]["status"] == "pending", (s, j))
+s, j = req("POST", "/api/email/verify", {"token": verify_token})
+check("verify email signs in -> 200 with token", s == 200 and len(j.get("data", {}).get("token", "")) == 43, (s, j))
+tester = j.get("data", {}).get("token", "x")
 s, j = req("POST", "/api/email/verify", {"token": verify_token}); check("verify token single-use -> 422", s == 422, (s, j))
 print("... waiting 61s for the per-email login rate limit window", flush=True); time.sleep(61)
 s, j = req("POST", "/api/login", {"email": email, "password": "Rahasia123"})
-check("unapproved login -> 403 ACCOUNT_PENDING_APPROVAL", s == 403 and j.get("code") == "ACCOUNT_PENDING_APPROVAL", (s, j))
+check("verified user signs in with password (no admin approval)", s == 200, (s, j))
 
 s, j = req("POST", "/api/login", {"email": env["ADMIN_EMAIL"], "password": env["ADMIN_PASSWORD"]})
 check("admin login -> 200 token", s == 200 and len(j["data"]["token"]) == 43, (s, j))
@@ -113,13 +115,10 @@ admin = j["data"]["token"]
 s, j = req("POST", "/api/login", {"email": env["DEMO_EMAIL"], "password": env["DEMO_PASSWORD"]})
 check("demo login -> 200", s == 200, (s, j)); demo = j["data"]["token"]; demo_id = j["data"]["user"]["id"]
 
-s, j = req("GET", "/api/admin/users?status=pending", token=demo); check("member -> admin users 403", s == 403, s)
-s, j = req("GET", "/api/admin/users?status=pending", token=admin)
-check("admin lists pending users", s == 200 and any(u["id"] == new_id for u in j["data"]), (s, j))
-s, j = req("POST", f"/api/admin/users/{new_id}/approve", token=demo); check("member cannot approve -> 403", s == 403, s)
-s, j = req("POST", f"/api/admin/users/{new_id}/approve", token=admin); check("admin approves -> 200 active", s == 200 and j["data"]["status"] == "active", (s, j))
-s, j = req("POST", "/api/login", {"email": email, "password": "Rahasia123"}); check("approved user login -> 200", s == 200, (s, j))
-tester = j["data"]["token"]
+s, j = req("GET", "/api/admin/users", token=demo); check("member -> admin users 403", s == 403, s)
+s, j = req("GET", "/api/admin/users?status=active", token=admin)
+check("admin lists the new active user", s == 200 and any(u["id"] == new_id and u["status"] == "active" for u in j["data"]), (s, j))
+s, j = req("POST", f"/api/admin/users/{new_id}/approve", token=admin); check("approval endpoint is gone -> 404/405", s in (404, 405), s)
 
 s, j = req("GET", "/api/me", token=tester); check("/api/me returns member + permissions", s == 200 and j["data"]["role"] == "member" and "posts.create" in j["data"]["permissions"], (s, j))
 
@@ -139,6 +138,26 @@ s, j = req("POST", "/api/posts", {"title": "x" * 151, "body": "ok"}, token=teste
 s, j = req("POST", "/api/posts", {"title": "Post tester", "body": "Isi <script>alert(1)</script>", "user_id": demo_id}, token=tester)
 check("create -> 201, owner from token", s == 201 and j["data"]["author"]["id"] != demo_id and j["data"]["can"]["update"], (s, j))
 post_id = j["data"]["id"]
+s, j = req("GET", f"/api/posts/{post_id}", token=tester)
+body = j["data"]["body"]
+check("body sanitized: script removed, text kept", "<script" not in body and "alert(1)" not in body and "Isi" in body, body)
+rich = '<h1>Judul</h1><p onclick="x()">Tebal <b>ini</b></p><a href="javascript:alert(1)">jahat</a><a href="https://contoh.com">baik</a><img src=x onerror=alert(1)><ul><li>satu</li></ul>'
+s, j = req("POST", "/api/posts", {"title": "Rich text", "body": rich}, token=tester)
+rb = j.get("data", {}).get("body", "")
+check("rich text kept, unsafe parts removed", s == 201 and "<h2>Judul</h2>" in rb and "<strong>ini</strong>" in rb and "<ul><li>satu</li></ul>" in rb
+      and "javascript:" not in rb and "onclick" not in rb and "onerror" not in rb and "<img" not in rb and 'href="https://contoh.com"' in rb, rb)
+rich_id = j.get("data", {}).get("id")
+s, j = req("POST", "/api/posts", {"title": "Kosong", "body": "<p><br></p><script>x</script>"}, token=tester)
+check("body with no readable text -> 422", s == 422 and "body" in j.get("errors", {}), (s, j))
+s, j = req("GET", "/api/posts", token=tester)
+first = j["data"][0]
+check("list excerpt is plain text", first["id"] == rich_id and "<" not in first["excerpt"] and "Judul" in first["excerpt"], first.get("excerpt"))
+s, j = req("GET", "/api/stats", token=admin)
+check("stats for admin include user count", s == 200 and j["data"]["posts_total"] >= 14 and (j["data"]["users_total"] or 0) >= 3, j)
+s, j = req("GET", "/api/stats", token=tester)
+check("stats for member hide user count", s == 200 and j["data"]["users_total"] is None and j["data"]["my_posts"] >= 2, j)
+req("DELETE", f"/api/posts/{rich_id}", token=tester)
+
 s, j = req("PUT", f"/api/posts/{post_id}", {"title": "Hijack", "body": "x"}, token=demo); check("other user update -> 403", s == 403, (s, j))
 s, j = req("DELETE", f"/api/posts/{post_id}", token=demo); check("other user delete -> 403", s == 403, (s, j))
 s, j = req("PUT", f"/api/posts/{post_id}", {"title": "Hijack", "body": "x"}, token=admin); check("admin cannot edit others -> 403", s == 403, (s, j))

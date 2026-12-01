@@ -4,26 +4,22 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon, type IconName } from './Icon';
 
-const links: { href: string; label: string; icon: IconName; exact: boolean; permission?: string }[] = [
-  { href: '/posts', label: 'Semua post', icon: 'list', exact: false },
-  { href: '/posts/new', label: 'Tulis post', icon: 'plus', exact: true },
-  { href: '/admin/users', label: 'Pengguna', icon: 'user', exact: false, permission: 'users.view' },
-];
+type NavLink = { href: string; label: string; icon: IconName; exact: boolean; badge?: number | null };
 
-// Hiding a link is only cosmetic; the API checks every permission again.
-export function NavLinks({ permissions }: { permissions: string[] }) {
+function closeDrawer() {
+  const toggle = document.getElementById('app-drawer');
+  if (toggle instanceof HTMLInputElement) toggle.checked = false;
+}
+
+// One labelled group of sidebar links. Hiding a link is cosmetic; the API checks permissions.
+export function NavGroup({ label, links }: { label: string; links: NavLink[] }) {
   const pathname = usePathname();
 
-  function closeDrawer() {
-    const toggle = document.getElementById('app-drawer');
-    if (toggle instanceof HTMLInputElement) toggle.checked = false;
-  }
-
   return (
-    <ul className="space-y-1">
-      {links
-        .filter((link) => !link.permission || permissions.includes(link.permission))
-        .map((link) => {
+    <div>
+      <p className="px-3 pb-2 text-xs font-semibold text-muted">{label}</p>
+      <ul className="space-y-1">
+        {links.map((link) => {
           const active = link.exact
             ? pathname === link.href
             : pathname === link.href || (pathname.startsWith(`${link.href}/`) && pathname !== '/posts/new');
@@ -33,17 +29,18 @@ export function NavLinks({ permissions }: { permissions: string[] }) {
                 href={link.href}
                 onClick={closeDrawer}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex items-center gap-3 rounded-field px-3 py-2.5 text-[15px] transition-colors ${
-                  active ? 'bg-primary/10 font-medium text-primary' : 'text-ink hover:bg-base-200'
+                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
+                  active ? 'bg-primary/10 font-semibold text-primary' : 'font-medium text-ink hover:bg-base-200'
                 }`}
               >
-                {active && <span className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-primary" aria-hidden="true" />}
-                <Icon name={link.icon} />
-                {link.label}
+                <Icon name={link.icon} className={`size-[18px] ${active ? 'text-primary' : 'text-muted'}`} />
+                <span className="flex-1">{link.label}</span>
+                {link.badge ? <span className="badge badge-sm badge-primary" aria-label={`${link.badge} menunggu`}>{link.badge}</span> : null}
               </Link>
             </li>
           );
         })}
-    </ul>
+      </ul>
+    </div>
   );
 }

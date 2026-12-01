@@ -30,10 +30,9 @@ final class EmailVerification
             mailSubject: 'Verifikasi email akun Warta',
             heading: "Halo {$name}, satu langkah lagi",
             lines: [
-                'Terima kasih sudah mendaftar di Warta. Konfirmasi alamat email Anda dengan menekan tombol di bawah.',
-                'Setelah email terverifikasi, admin akan meninjau akun Anda sebelum Anda dapat masuk.',
+                'Terima kasih sudah mendaftar di Warta. Tekan tombol di bawah untuk memverifikasi email Anda; Anda akan langsung masuk.',
             ],
-            actionLabel: 'Verifikasi email',
+            actionLabel: 'Verifikasi dan masuk',
             actionUrl: $url,
             footnote: 'Tautan berlaku 24 jam. Abaikan email ini jika Anda tidak merasa mendaftar.',
         ))->sendAfterResponse($email);

@@ -124,11 +124,7 @@ export function RegisterForm({ turnstileSiteKey }: { turnstileSiteKey?: string }
         </div>
       )}
 
-      {hint && !canSubmit && (
-        <p role="alert" className="text-sm text-error">
-          {hint}
-        </p>
-      )}
+      {hint && !canSubmit && <div role="alert" className="alert alert-error alert-soft py-2.5 text-sm"><Icon name="alert" className="size-4 shrink-0" /><span>{hint}</span></div>}
       <SubmitButton pending={pending} label="Buat akun" pendingLabel="Membuat akun…" className="w-full" />
     </form>
   );

@@ -4,7 +4,7 @@ import { RegisterForm } from '@/components/RegisterForm';
 
 export const metadata: Metadata = {
   title: 'Daftar',
-  description: 'Buat akun Warta: verifikasi email Anda, tunggu persetujuan admin, lalu mulai menulis dan mengelola post sendiri.',
+  description: 'Buat akun Warta: verifikasi email Anda lewat tautan yang kami kirim, lalu langsung mulai menulis dan mengelola post sendiri.',
   alternates: { canonical: '/register' },
   robots: { index: true, follow: true },
 };
@@ -12,12 +12,12 @@ export const metadata: Metadata = {
 export default function RegisterPage() {
   return (
     <div className="space-y-7">
-      <header className="space-y-2">
-        <h1 className="font-serif text-[2.75rem] leading-none tracking-tight">Buat akun baru</h1>
-        <p className="text-[15px] text-muted">Verifikasi email, lalu tunggu persetujuan admin.</p>
+      <header className="space-y-1.5">
+        <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">Buat akun baru</h1>
+        <p className="text-sm text-muted">Kami kirim tautan verifikasi; klik untuk langsung masuk.</p>
       </header>
       <RegisterForm turnstileSiteKey={process.env.TURNSTILE_SITE_KEY || undefined} />
-      <p className="border-t border-base-300 pt-5 text-sm text-muted">
+      <p className="text-center text-sm text-muted">
         Sudah punya akun?{' '}
         <Link href="/login" className="link-warta group inline-flex items-center gap-1 py-1 font-medium text-primary">
           Masuk

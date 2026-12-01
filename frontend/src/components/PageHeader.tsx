@@ -1,10 +1,10 @@
-// Page masthead: a mono kicker, a serif title, and an optional action on the right.
+// Page header: title, an optional line under it, and an optional action on the right.
 export function PageHeader({ kicker, title, action }: { kicker?: React.ReactNode; title: string; action?: React.ReactNode }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4 border-b border-base-300 pb-6">
-      <div className="min-w-0 space-y-2">
-        {kicker && <p className="font-mono text-xs text-muted">{kicker}</p>}
-        <h1 className="font-serif text-[2.75rem] leading-none tracking-tight sm:text-5xl">{title}</h1>
+    <header className="flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0 space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-[1.75rem]">{title}</h1>
+        {kicker && <p className="text-sm text-muted">{kicker}</p>}
       </div>
       {action}
     </header>

@@ -7,7 +7,7 @@ import { Icon } from './Icon';
 import { SubmitButton } from './SubmitButton';
 import { useActionForm } from './useActionForm';
 
-export function DeletePostButton({ id, title, compact = false }: { id: string; title: string; compact?: boolean }) {
+export function DeletePostButton({ id, title, compact = false, iconOnly = false }: { id: string; title: string; compact?: boolean; iconOnly?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const action = useMemo(() => deletePost.bind(null, id), [id]);
   const { state, formAction, pending, onSubmit } = useActionForm(action);
@@ -15,9 +15,15 @@ export function DeletePostButton({ id, title, compact = false }: { id: string; t
 
   return (
     <>
-      <button type="button" onClick={() => dialog.current?.showModal()} className={`btn btn-ghost text-error ${compact ? 'btn-sm' : ''}`}>
+      <button
+        type="button"
+        onClick={() => dialog.current?.showModal()}
+        className={`btn btn-ghost text-error ${compact || iconOnly ? 'btn-sm' : ''} ${iconOnly ? 'btn-square' : ''}`}
+        aria-label={iconOnly ? `Hapus ${title}` : undefined}
+        title={iconOnly ? 'Hapus' : undefined}
+      >
         <Icon name="trash" />
-        Hapus
+        {!iconOnly && 'Hapus'}
       </button>
 
       <dialog ref={dialog} className="modal" aria-labelledby={titleId}>

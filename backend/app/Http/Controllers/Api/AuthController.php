@@ -23,8 +23,8 @@ class AuthController extends Controller
     private const DUMMY_HASH = '$2y$12$oC9bAaqR7IOdHevfKZuA8OHutCYTn1khYQLvC.9YwHnamfHNjIKXm';
 
     /**
-     * Creates an unverified, unapproved account and emails a verification link.
-     * No token is issued: the user can sign in after verifying and being approved by an admin.
+     * Creates an unverified account and emails a verification link. No token is issued yet:
+     * opening the link verifies the email and signs the user in.
      */
     public function register(RegisterRequest $request): JsonResponse
     {
@@ -57,7 +57,7 @@ class AuthController extends Controller
         Turnstile::verify($request, 'login');
 
         $user = User::query()
-            ->select(['id', 'role_id', 'name', 'email', 'password', 'email_verified_at', 'approved_at'])
+            ->select(['id', 'role_id', 'name', 'email', 'password', 'email_verified_at'])
             ->where('email', $request->validated('email'))
             ->first();
 
@@ -68,18 +68,19 @@ class AuthController extends Controller
         }
 
         // The account state is only revealed after the password is proven.
-        return match ($user->status()) {
-            User::STATUS_UNVERIFIED => response()->json(['message' => __('auth.unverified'), 'code' => 'EMAIL_NOT_VERIFIED'], 403),
-            User::STATUS_PENDING => response()->json(['message' => __('auth.pending'), 'code' => 'ACCOUNT_PENDING_APPROVAL'], 403),
-            default => response()->json(['data' => TokenSession::issue($user)]),
-        };
+        if ($user->status() === User::STATUS_UNVERIFIED) {
+            return response()->json(['message' => __('auth.unverified'), 'code' => 'EMAIL_NOT_VERIFIED'], 403);
+        }
+
+        return response()->json(['data' => TokenSession::issue($user)]);
     }
 
+    // The single-use link proves the inbox, so a successful verification also signs the user in.
     public function verifyEmail(Request $request): JsonResponse
     {
         $token = $request->validate(['token' => ['required', 'string', 'max:64']])['token'];
         $userId = EmailVerification::consume($token);
-        $user = $userId === null ? null : User::query()->select(['id', 'email_verified_at', 'approved_at'])->find($userId);
+        $user = $userId === null ? null : User::query()->select(['id', 'role_id', 'name', 'email', 'email_verified_at'])->find($userId);
 
         if ($user === null) {
             throw ValidationException::withMessages(['token' => __('auth.verify_invalid')]);
@@ -90,7 +91,7 @@ class AuthController extends Controller
             $user->save();
         }
 
-        return response()->json(['message' => 'Email verified.', 'data' => ['status' => $user->status()]]);
+        return response()->json(['message' => 'Email verified.', 'data' => TokenSession::issue($user)]);
     }
 
     // Always answers the same way, so it cannot be used to find registered emails.

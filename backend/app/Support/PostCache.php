@@ -28,7 +28,7 @@ final class PostCache
         $data = self::remember("page:{$page}", function () use ($page, $perPage) {
             // Two queries: the total count and the page itself, with the author joined in.
             $paginator = self::query()
-                ->selectRaw('left(posts.body, 200) as excerpt')
+                ->addSelect('posts.excerpt')
                 ->orderByDesc('posts.created_at')
                 ->orderByDesc('posts.id')
                 ->paginate($perPage, page: $page);

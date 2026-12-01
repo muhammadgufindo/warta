@@ -21,11 +21,11 @@ export function Pagination({ meta, basePath = '/posts', query = '' }: { meta: Pa
   }
   const href = (page: number) => `${basePath}?${query ? `${query}&` : ''}page=${page}`;
   const current = meta.current_page;
-  const item = 'join-item btn btn-sm min-w-10 font-mono';
+  const item = 'join-item btn btn-sm min-w-10 tabular-nums';
 
   return (
     <nav aria-label="Navigasi halaman" className="flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
-      <p className="font-mono text-xs text-muted">
+      <p className="text-sm text-muted">
         Menampilkan {meta.from}–{meta.to} dari {meta.total}
       </p>
       <div className="join">

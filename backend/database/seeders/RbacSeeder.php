@@ -23,7 +23,6 @@ class RbacSeeder extends Seeder
         Permission::POSTS_DELETE_OWN => 'Delete own posts',
         Permission::POSTS_DELETE_ANY => 'Delete any post (moderation)',
         Permission::USERS_VIEW => 'View registered users',
-        Permission::USERS_APPROVE => 'Approve registered users',
         Permission::USERS_DELETE => 'Delete registered users',
     ];
 
@@ -41,7 +40,6 @@ class RbacSeeder extends Seeder
             Permission::POSTS_DELETE_OWN,
             Permission::POSTS_DELETE_ANY,
             Permission::USERS_VIEW,
-            Permission::USERS_APPROVE,
             Permission::USERS_DELETE,
         ],
     ];

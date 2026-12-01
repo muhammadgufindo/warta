@@ -68,7 +68,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
         </p>
       </div>
 
-      {hint && <p role="alert" className="text-sm text-error">{hint}</p>}
+      {hint && <div role="alert" className="alert alert-error alert-soft py-2.5 text-sm"><Icon name="alert" className="size-4 shrink-0" /><span>{hint}</span></div>}
       <SubmitButton pending={pending} label="Simpan kata sandi" pendingLabel="Menyimpan…" className="w-full" />
     </form>
   );

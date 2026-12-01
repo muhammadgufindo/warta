@@ -13,29 +13,14 @@ use Illuminate\Support\Facades\Gate;
  */
 class PostResource extends JsonResource
 {
-    // The list query returns at most the first 200 characters of the body. Decide on the raw
-    // length: collapsing newlines shortens the text, so a cut excerpt could look complete.
-    private static function excerpt(string $raw): string
-    {
-        $text = trim((string) preg_replace('/\s+/u', ' ', $raw));
-
-        if (mb_strlen($raw) < 200) {
-            return $text;
-        }
-
-        $space = mb_strrpos($text, ' ');
-        $cut = $space === false ? $text : mb_substr($text, 0, $space);
-
-        return rtrim($cut, " ,.;:-–—").'…';
-    }
-
     public function toArray(Request $request): array
     {
         return [
             'id' => $this->id,
             'title' => $this->title,
             // Lists carry a short excerpt; the detail, create, and update responses carry the body.
-            'excerpt' => $this->whenHas('excerpt', fn (string $excerpt) => self::excerpt($excerpt)),
+            'excerpt' => $this->whenHas('excerpt'),
+            // Sanitized HTML (see App\Support\PostBody); safe to render as markup.
             'body' => $this->whenHas('body'),
             'image' => PostImage::urls($this->image_path),
             'author' => [

@@ -11,16 +11,14 @@ import type { AdminUser, PaginationMeta } from '@/lib/types';
 export const metadata: Metadata = { title: 'Pengguna' };
 
 const TABS = {
-  pending: 'Menunggu persetujuan',
-  unverified: 'Belum verifikasi',
-  active: 'Aktif',
   all: 'Semua',
+  active: 'Aktif',
+  unverified: 'Belum verifikasi',
 } as const;
 type Tab = keyof typeof TABS;
 
 const STATUS = {
-  pending: { label: 'Menunggu', badge: 'badge-warning' },
-  unverified: { label: 'Belum verifikasi', badge: 'badge-ghost' },
+  unverified: { label: 'Belum verifikasi', badge: 'badge-warning' },
   active: { label: 'Aktif', badge: 'badge-success' },
 } as const;
 
@@ -37,7 +35,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
     );
   }
 
-  const tab: Tab = params.status && params.status in TABS ? (params.status as Tab) : 'pending';
+  const tab: Tab = params.status && params.status in TABS ? (params.status as Tab) : 'all';
   const page = params.page && /^[1-9]\d{0,4}$/.test(params.page) ? Number(params.page) : 1;
   const { data: users, meta } = await apiOrFail<{ data: AdminUser[]; meta: PaginationMeta }>(`/api/admin/users?status=${tab}&page=${page}`);
   const href = (next: { status?: Tab; page?: number }) => `/admin/users?status=${next.status ?? tab}&page=${next.page ?? 1}`;
@@ -83,7 +81,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   <td>
                     <span className={`badge badge-soft badge-sm whitespace-nowrap ${STATUS[user.status].badge}`}>{STATUS[user.status].label}</span>
                   </td>
-                  <td className="hidden whitespace-nowrap font-mono text-xs md:table-cell">{formatDate(user.created_at)}</td>
+                  <td className="hidden whitespace-nowrap text-sm text-muted md:table-cell">{formatDate(user.created_at)}</td>
                   <td className="hidden text-right tabular-nums sm:table-cell">{user.posts_count}</td>
                   <td>
                     <UserActions user={user} />

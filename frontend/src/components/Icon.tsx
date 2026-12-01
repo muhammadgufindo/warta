@@ -16,6 +16,22 @@ const paths = {
   check: 'M20 6 9 17l-5-5',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0',
   upload: 'M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3',
+  lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
+  mail: 'M4 6h16v12H4zM4 7l8 6 8-6',
+  grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  bold: 'M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z',
+  italic: 'M10 5h8M6 19h8M14 5l-4 14',
+  underline: 'M7 4v7a5 5 0 0 0 10 0V4M5 20h14',
+  strike: 'M5 12h14M16 6.5A4 4 0 0 0 12 5c-2.2 0-4 1.3-4 3s1.6 2.5 4 3m4 2.5c.6.6 1 1.4 1 2.5 0 1.9-2.2 3-5 3a5 5 0 0 1-4.5-2.5',
+  listOrdered: 'M10 6h10M10 12h10M10 18h10M4 5h1v4M4 9h2M4 14h2l-2 3h2',
+  quote: 'M7 7h4v4c0 3-1.5 5-4 6M15 7h4v4c0 3-1.5 5-4 6',
+  code: 'M9 8l-4 4 4 4M15 8l4 4-4 4',
+  link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+  undo: 'M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
+  redo: 'M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3',
+  eraser: 'M8 20h12M5 15l8-8 6 6-5 5H8z',
+  heading: 'M6 4v16M18 4v16M6 12h12',
 } as const;
 
 export type IconName = keyof typeof paths;

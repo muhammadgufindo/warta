@@ -11,7 +11,7 @@ class Post extends Model
     // UUIDv7 primary key, generated on create (time-ordered, not guessable from URLs).
     use HasUuids;
 
-    protected $fillable = ['title', 'body'];
+    protected $fillable = ['title', 'body', 'excerpt'];
 
 
     // Columns every post query selects. The author name is joined in as author_name.

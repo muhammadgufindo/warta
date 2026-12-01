@@ -42,11 +42,11 @@ export default async function LogsPage({ searchParams }: { searchParams: SearchP
   };
 
   return (
-    <main className="min-h-dvh bg-[var(--color-paper)]">
+    <main className="min-h-dvh bg-lilac">
       <header className="border-b border-base-300 bg-base-100">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <Link href="/posts" className="text-primary" aria-label="Warta">
-            <Wordmark className="text-3xl" />
+          <Link href="/posts" className="rounded-field" aria-label="Warta">
+            <Wordmark markClassName="size-8" />
           </Link>
           <span className="text-muted" aria-hidden="true">/</span>
           <span className="text-sm font-medium">Log</span>
@@ -56,7 +56,7 @@ export default async function LogsPage({ searchParams }: { searchParams: SearchP
       <section className="mx-auto max-w-6xl space-y-5 px-4 py-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="space-y-1">
-            <h1 className="font-serif text-5xl leading-none tracking-tight">Log aplikasi</h1>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-[1.75rem]">Log aplikasi</h1>
             <p className="text-sm text-muted">
               {shown.length} entri terbaru{date ? ` · ${date} (UTC)` : ''}
             </p>

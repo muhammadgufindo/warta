@@ -22,8 +22,6 @@ class Permission extends Model
 
     public const USERS_VIEW = 'users.view';
 
-    public const USERS_APPROVE = 'users.approve';
-
     public const USERS_DELETE = 'users.delete';
 
     protected $fillable = ['code', 'name'];

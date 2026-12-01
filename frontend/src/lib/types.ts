@@ -34,6 +34,12 @@ export type PaginationMeta = {
   to: number | null;
 };
 
+export type Stats = {
+  posts_total: number;
+  my_posts: number;
+  users_total: number | null;
+};
+
 export type FieldErrors = Record<string, string[]>;
 
 // State returned by every form Server Action.
@@ -46,7 +52,7 @@ export type FormState = {
   values?: Record<string, string>;
 };
 
-export type UserStatus = 'unverified' | 'pending' | 'active';
+export type UserStatus = 'unverified' | 'active';
 
 export type AdminUser = {
   id: string;
@@ -57,6 +63,5 @@ export type AdminUser = {
   posts_count: number;
   created_at: string;
   email_verified_at: string | null;
-  approved_at: string | null;
-  can: { approve: boolean; delete: boolean };
+  can: { delete: boolean };
 };

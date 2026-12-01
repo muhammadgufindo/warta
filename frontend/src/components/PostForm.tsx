@@ -1,15 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import type { FormState } from '@/lib/types';
 import { FieldError } from './FieldError';
 import { FormAlert } from './FormAlert';
 import { ImageField } from './ImageField';
+import { RichTextEditor } from './RichTextEditor';
 import { SubmitButton } from './SubmitButton';
 import { useActionForm } from './useActionForm';
 
 const TITLE_MAX = 150;
+// Readable text length, as counted by the API after sanitizing.
 const BODY_MAX = 10_000;
 
 type Props = {
@@ -21,7 +23,7 @@ type Props = {
 
 export function PostForm({ action, initial, submitLabel, cancelHref }: Props) {
   const [title, setTitle] = useState(initial?.title ?? '');
-  const [body, setBody] = useState(initial?.body ?? '');
+  const [bodyLength, setBodyLength] = useState(0);
   const [imageBusy, setImageBusy] = useState(false);
   // A ref, so the submit handler always sees the latest compressed file.
   const image = useRef<{ file: File | null; remove: boolean }>({ file: null, remove: false });
@@ -37,9 +39,22 @@ export function PostForm({ action, initial, submitLabel, cancelHref }: Props) {
   });
   const errors = state.errors ?? {};
   const busy = pending || imageBusy;
+  const [bodyHint, setBodyHint] = useState<string | null>(null);
+
+  // The editor is not a native field, so its emptiness and length are checked here; the API checks again.
+  function submit(event: FormEvent<HTMLFormElement>) {
+    if (bodyLength === 0 || bodyLength > BODY_MAX) {
+      event.preventDefault();
+      setBodyHint(bodyLength === 0 ? 'Isi wajib diisi.' : `Isi maksimal ${BODY_MAX.toLocaleString('id-ID')} karakter.`);
+      document.getElementById('body')?.focus();
+      return;
+    }
+    setBodyHint(null);
+    onSubmit(event);
+  }
 
   return (
-    <form action={formAction} onSubmit={onSubmit} className="space-y-5" aria-busy={busy}>
+    <form action={formAction} onSubmit={submit} className="space-y-5" aria-busy={busy}>
       <FormAlert message={state.message} />
 
       <div className="fieldset">
@@ -63,24 +78,22 @@ export function PostForm({ action, initial, submitLabel, cancelHref }: Props) {
       </div>
 
       <div className="fieldset">
-        <label htmlFor="body" className="fieldset-legend">Isi</label>
-        <textarea
+        <span id="body-label" className="fieldset-legend">Isi</span>
+        <RichTextEditor
           id="body"
           name="body"
-          required
-          maxLength={BODY_MAX}
-          rows={10}
-          value={body}
-          onChange={(event) => setBody(event.target.value)}
+          labelledBy="body-label"
+          initialHtml={initial?.body}
           placeholder="Tulis isi post di sini…"
-          aria-invalid={Boolean(errors.body) || undefined}
-          aria-describedby={errors.body ? 'body-error' : 'body-count'}
-          className={`textarea w-full leading-relaxed ${errors.body ? 'textarea-error' : ''}`}
+          maxText={BODY_MAX}
+          invalid={Boolean(errors.body || bodyHint)}
+          describedBy={errors.body || bodyHint ? 'body-error' : undefined}
+          onTextLengthChange={(length) => {
+            setBodyLength(length);
+            if (length > 0) setBodyHint(null);
+          }}
         />
-        <div className="flex items-start justify-between gap-3">
-          <FieldError id="body-error" messages={errors.body} />
-          <span id="body-count" className="label ml-auto tabular-nums">{body.length.toLocaleString('id-ID')}/{BODY_MAX.toLocaleString('id-ID')}</span>
-        </div>
+        <FieldError id="body-error" messages={bodyHint ? [bodyHint] : errors.body} />
       </div>
 
       <ImageField

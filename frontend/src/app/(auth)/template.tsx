@@ -1,4 +1,4 @@
-// Re-mounted on every navigation: the form column rises in while the masthead stays still.
+// Re-mounted on every navigation: the form's parts rise in one after another while the scene plays.
 export default function AuthTemplate({ children }: { children: React.ReactNode }) {
-  return <div className="animate-rise">{children}</div>;
+  return <div className="stagger-page">{children}</div>;
 }

@@ -124,9 +124,11 @@ Jangan menambah folder atau layer tanpa kebutuhan nyata.
 - Token opaque `random_bytes(32)` base64url; Redis menyimpan hash SHA-256, bukan token.
 - Guard `Auth::viaRequest('redis-token')`; identitas berupa `SessionUser` (tanpa query).
 - Daftar → akun `member` belum terverifikasi; email verifikasi dikirim **setelah response**
-  (`NoticeMail::sendAfterResponse`). Verifikasi → menunggu persetujuan admin. Login baru
-  berhasil bila terverifikasi **dan** disetujui (`403` dengan `code` `EMAIL_NOT_VERIFIED`
-  atau `ACCOUNT_PENDING_APPROVAL`, hanya setelah password benar).
+  (`NoticeMail::sendAfterResponse`). Membuka tautan verifikasi = verifikasi **dan** masuk
+  (token diterbitkan). Verifikasi dijalankan JavaScript halaman, bukan GET mentah, agar
+  pemindai tautan email tidak memakai token. Login dengan password ditolak `403`
+  `EMAIL_NOT_VERIFIED` (hanya setelah password benar) selama email belum diverifikasi.
+- Tidak ada persetujuan admin (tidak diminta PDF); kolom `approved_*` dihapus lewat migration.
 - Login gagal: pesan generik dan dummy hash agar waktunya sama.
 - Lupa kata sandi: jawaban generik, Turnstile (`action` `forgot`), rate limit `resend`; reset
   memakai aturan kata sandi yang sama, mencabut semua sesi, lalu mengirim email pemberitahuan.
@@ -134,7 +136,7 @@ Jangan menambah folder atau layer tanpa kebutuhan nyata.
   Nonaktif bila `TURNSTILE_SECRET_KEY` kosong (lokal/API testing).
 - Hapus user atau ubah role → cabut semua sesi user (`TokenSession::revokeAll`).
 - Kata sandi: min. 8, huruf besar + kecil, angka (`Password::min(8)->letters()->mixedCase()->numbers()`), maks. 72.
-- Field `role`, `user_id`, `approved_*` tidak pernah diterima dari client.
+- Field `role`, `user_id`, `email_verified_at` tidak pernah diterima dari client.
 
 ## RBAC
 
@@ -142,7 +144,7 @@ Jangan menambah folder atau layer tanpa kebutuhan nyata.
 | --- | :---: | :---: |
 | `posts.view`, `posts.create`, `posts.update.own`, `posts.delete.own` | ✓ | ✓ |
 | `posts.delete.any` (moderasi) | | ✓ |
-| `users.view`, `users.approve`, `users.delete` | | ✓ |
+| `users.view`, `users.delete` | | ✓ |
 
 - Tidak ada role yang boleh mengedit post orang lain (sesuai PDF).
 - Admin tidak dapat dihapus lewat halaman Pengguna (termasuk diri sendiri).
@@ -158,25 +160,28 @@ Jangan menambah folder atau layer tanpa kebutuhan nyata.
   bawah field, dengan `aria-invalid`/`aria-describedby`.
 - Gambar dikompres di browser (`lib/image.ts`: maks. 1600 px, WebP/JPEG) sebelum dikirim.
 - Semua UI data punya loading, empty, error, success. Hapus wajib konfirmasi `modal`.
-- Isi post dirender sebagai teks (escape React); dilarang `dangerouslySetInnerHTML`.
+- Isi post (`body`) adalah HTML yang dibangun ulang server dengan allowlist (`PostBody`); hanya
+  itu yang boleh dirender dengan `dangerouslySetInnerHTML`. Selain itu dilarang.
 - Responsive mulai 360 px, keyboard-friendly, light mode saja.
 
 ## UI dan design system
 
-Arah visual **editorial** ("Warta" = berita): halaman masuk seperti halaman depan surat kabar
-(edisi bertanggal, wordmark serif besar, contoh judul), daftar post seperti indeks redaksi.
-Pola layout mengikuti Gazpro (split screen, sidebar app shell) yang diterjemahkan ke DaisyUI.
+Referensi: shot Dribbble "Sign in & Sign up – Contractbook" dan pola login/sidebar dari Pinterest.
+Halaman masuk berupa kartu berbingkai di atas latar lilac: ilustrasi produk (mockup Warta dari
+HTML/CSS) dengan kartu melayang di kiri, form di kanan. Animasi mengikuti prinsip opuscar: satu
+timeline per adegan (masuk/daftar/lupa sandi) menentukan kapan tiap elemen muncul, deterministik.
 
 - **Light mode saja** (`data-theme="warta"`, `color-scheme: light`); tidak ada tema gelap.
-- Font via `next/font`: **Instrument Serif** (wordmark, judul halaman, judul post),
-  **Geist** (UI dan isi), **Geist Mono** (tanggal, angka, meta).
-- Token: primary `#0B5563`, accent `#8E3B6E`, ink `#10201F`, paper `#F7F8F6`, base-200
-  `#F3F5F4`, base-300 `#DFE6E4`, `--color-muted` `#58625F` untuk semua teks sekunder (lolos
-  AA 4,5:1). Jangan memakai `text-base-content/xx` untuk teks; pakai `text-muted`.
+- Font: **Plus Jakarta Sans** via `next/font` untuk seluruh UI (tanpa serif).
+- Token: primary indigo `#1613EC`, ink `#1B1A1A`, lilac `#F5F4FB` (latar), lilac-deep
+  `#EBE9FA`, base-300 `#E6E4F0`, accent hijau `#10B981`, `--color-muted` `#5B5A72` untuk teks
+  sekunder (lolos AA). Jangan memakai `text-base-content/xx` untuk teks; pakai `text-muted`.
+- Input bergaya filled (lilac, tanpa garis) yang menjadi putih dengan cincin primary saat fokus.
 - Interaksi terlihat: tombol primary menggelap + naik 1 px, link bergaris bawah yang menebal,
   baris daftar ter-highlight. Gerak halus `animate-rise` dimatikan saat reduced motion.
-- Skip link di setiap shell; tombol menu ponsel adalah `<button>`; akun ada di sidebar (bukan
-  dropdown); Turnstile punya tinggi tetap 65 px.
+- Skip link di setiap shell; tombol menu ponsel adalah `<button>`; sidebar berlabel seksi
+  (Menu, Admin) dengan baris akun di bawah; Turnstile punya tinggi tetap 65 px.
+- Pesan memakai komponen DaisyUI `alert` (status, error form, petunjuk validasi).
 - Tanpa aset raster/brand pihak lain; gambar OG digenerate `app/opengraph-image.tsx`.
 
 ## Gambar

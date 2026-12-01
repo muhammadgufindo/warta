@@ -6,11 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\PostResource;
 use App\Models\Post;
 use App\Support\PostCache;
+use App\Support\PostBody;
 use App\Support\PostImage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class PostController extends Controller
@@ -18,7 +20,8 @@ class PostController extends Controller
     // Validated after the 404 and 403 checks, so status codes follow 404 > 403 > 422.
     private const RULES = [
         'title' => ['required', 'string', 'max:150'],
-        'body' => ['required', 'string', 'max:10000'],
+        // Rich text (HTML) from the editor or plain text from API clients; sanitized below.
+        'body' => ['required', 'string', 'max:60000'],
         // Dimensions are read from the file header before decoding, which bounds GD memory use.
         'image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:min_width=1,min_height=1,max_width=5000,max_height=5000'],
         'remove_image' => ['sometimes', 'boolean'],
@@ -51,7 +54,8 @@ class PostController extends Controller
         $user = $request->user();
         $image = $request->hasFile('image') ? PostImage::store($request->file('image')) : null;
 
-        $post = new Post(['title' => $data['title'], 'body' => $data['body']]);
+        $body = self::cleanBody($data['body']);
+        $post = new Post(['title' => $data['title'], 'body' => $body, 'excerpt' => PostBody::excerpt($body)]);
         $post->user_id = $user->id;
         $post->image_path = $image;
 
@@ -82,7 +86,8 @@ class PostController extends Controller
         $oldImage = $model->image_path;
         $newImage = $request->hasFile('image') ? PostImage::store($request->file('image')) : null;
 
-        $model->fill(['title' => $data['title'], 'body' => $data['body']]);
+        $body = self::cleanBody($data['body']);
+        $model->fill(['title' => $data['title'], 'body' => $body, 'excerpt' => PostBody::excerpt($body)]);
 
         if ($newImage !== null) {
             $model->image_path = $newImage;
@@ -121,6 +126,22 @@ class PostController extends Controller
         PostCache::flush();
 
         return response()->json(['message' => 'Post deleted.']);
+    }
+
+    // Sanitizes the body and checks the length of its readable text.
+    private static function cleanBody(string $input): string
+    {
+        $body = PostBody::sanitize($input);
+        $length = mb_strlen(PostBody::text($body));
+
+        if ($length === 0) {
+            throw ValidationException::withMessages(['body' => __('validation.required', ['attribute' => __('validation.attributes.body')])]);
+        }
+        if ($length > PostBody::MAX_TEXT) {
+            throw ValidationException::withMessages(['body' => __('validation.max.string', ['attribute' => __('validation.attributes.body'), 'max' => PostBody::MAX_TEXT])]);
+        }
+
+        return $body;
     }
 
     private function findForWrite(string $id): Post

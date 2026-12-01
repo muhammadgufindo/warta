@@ -30,19 +30,22 @@ Demo: https://warta.anaverse.biz.id · Log publik: https://warta.anaverse.biz.id
   User hanya dapat mengubah dan menghapus post miliknya sendiri.
 - **Gambar post**: dikompres di browser (maks. 1600 px → WebP), lalu di-encode ulang oleh server
   menjadi WebP + thumbnail 480 px. Contoh nyata: PNG 13,2 MB → 458 KB.
-- **Akun baru**: verifikasi email → persetujuan admin → baru bisa login. Admin dapat menyetujui
-  dan menghapus pendaftar (beserta post-nya) di halaman **Pengguna**.
+- **Akun baru**: daftar → klik tautan verifikasi di email → langsung masuk. Admin dapat melihat dan
+  menghapus pengguna (beserta post-nya) di halaman **Pengguna**.
+- **Editor teks kaya** buatan sendiri (tanpa TinyMCE/library): judul, tebal, miring, garis bawah,
+  coret, daftar, kutipan, kode, tautan, undo/redo. Server membangun ulang HTML dengan allowlist
+  ketat (`App\Support\PostBody`, DOM bawaan PHP): tag/atribut lain dan tautan non-http(s) dibuang.
 - **Lupa kata sandi**: `POST /api/password/forgot` (jawaban selalu sama, Turnstile, 3x/jam per
   email) mengirim tautan sekali pakai (60 menit); `POST /api/password/reset` menyimpan kata sandi
   baru, mencabut semua sesi, dan mengirim email pemberitahuan.
 - **Cloudflare Turnstile** di login, daftar, dan lupa kata sandi (aktif bila kunci diisi).
 - **RBAC**: role `member` dan `admin` dengan permission eksplisit.
 - **Log**: JSON satu baris per record ke stdout dan file harian, plus halaman publik `/logs`.
-- **UI**: DaisyUI dengan tema light editorial (Instrument Serif + Geist), responsif mulai 360 px,
+- **UI**: DaisyUI, tema light (Plus Jakarta Sans, indigo di atas lilac), responsif mulai 360 px,
   lolos axe tanpa pelanggaran serius, dan 404 yang benar untuk URL tak dikenal.
 
-Status code: `200`, `201`, `401` (token tidak ada/invalid), `403` (bukan pemilik / belum
-diverifikasi / belum disetujui), `404`, `422` (validasi), `413` (body terlalu besar), `429` (rate limit).
+Status code: `200`, `201`, `401` (token tidak ada/invalid), `403` (bukan pemilik / email belum
+diverifikasi), `404`, `422` (validasi), `413` (body terlalu besar), `429` (rate limit).
 
 ## Menjalankan dengan Docker Compose (disarankan)
 
@@ -63,10 +66,10 @@ docker compose up -d --build --wait
 | http://localhost:8025 | Mailpit: inbox email verifikasi (hanya lokal) |
 
 Seeder membuat akun admin (`ADMIN_EMAIL`/`ADMIN_PASSWORD`) dan, bila `SEED_DEMO=true`, akun demo
-(`DEMO_EMAIL`/`DEMO_PASSWORD`) beserta 12 post contoh. Kedua akun sudah terverifikasi dan disetujui.
+(`DEMO_EMAIL`/`DEMO_PASSWORD`) beserta 12 post contoh. Kedua akun sudah terverifikasi.
 
-Akun baru hasil daftar harus membuka email verifikasi (di Mailpit saat lokal) lalu disetujui admin
-di menu **Pengguna**.
+Akun baru hasil daftar cukup membuka email verifikasi (di Mailpit saat lokal); tautannya sekaligus
+membuat pengguna masuk.
 
 Uji end-to-end terhadap stack yang berjalan (±2 menit):
 
@@ -129,6 +132,10 @@ dengan guard bawaan Laravel (`Auth::viaRequest`) supaya tidak ada tabel
 `personal_access_tokens` dan setiap request terautentikasi berjalan tanpa query database. Redis
 menyimpan hash SHA-256 token (bukan token mentah) beserta snapshot role dan permission, dengan TTL.
 Logout menghapus key; menghapus atau mengubah role user mencabut seluruh sesinya.
+
+**Isi post sebagai HTML yang dibersihkan server.** Klien (editor maupun API) boleh mengirim HTML
+atau teks biasa; server membangun ulang dokumen dari nol hanya dengan tag yang diizinkan, sehingga
+frontend aman merender `body` sebagai markup. Kutipan daftar disimpan terpisah sebagai teks biasa.
 
 **Next.js sebagai BFF.** Browser tidak pernah memegang token: Server Action menyimpan token di
 cookie `HttpOnly`, `SameSite=Lax`, `Secure`, dan semua panggilan ke Laravel dilakukan dari server

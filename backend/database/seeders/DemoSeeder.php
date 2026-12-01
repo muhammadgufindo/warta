@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Post;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\PostBody;
 use App\Support\PostCache;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -60,7 +61,6 @@ class DemoSeeder extends Seeder
                 $user = new User(['name' => $demo['name'], 'email' => $email, 'password' => $demo['password']]);
                 $user->role_id = Role::query()->where('code', Role::MEMBER)->value('id');
                 $user->email_verified_at = now();
-                $user->approved_at = now();
                 $user->save();
             }
 
@@ -69,11 +69,13 @@ class DemoSeeder extends Seeder
             $count = count(self::ARTICLES);
             foreach (array_keys(self::ARTICLES) as $i => $title) {
                 $at = $now->copy()->subHours($count - $i);
+                $body = PostBody::fromPlainText(self::ARTICLES[$title]);
                 $rows[] = [
                     'id' => (string) Str::uuid7($at),
                     'user_id' => $user->id,
                     'title' => $title,
-                    'body' => self::ARTICLES[$title],
+                    'body' => $body,
+                    'excerpt' => PostBody::excerpt($body),
                     'created_at' => $at,
                     'updated_at' => $at,
                 ];
@@ -93,7 +95,7 @@ class DemoSeeder extends Seeder
             $updated += Post::query()
                 ->where('title', $title)
                 ->where('body', 'like', self::PLACEHOLDER_PREFIX.'%')
-                ->update(['body' => $body]);
+                ->update(['body' => $html = PostBody::fromPlainText($body), 'excerpt' => PostBody::excerpt($html)]);
         }
 
         if ($updated > 0) {

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\PasswordController;
 use App\Http\Controllers\Api\PostController;
+use App\Http\Controllers\Api\StatsController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,6 +23,7 @@ Route::post('password/reset', [PasswordController::class, 'reset'])->middleware(
 Route::middleware(['auth:api', 'throttle:api'])->group(function () {
     Route::post('logout', [AuthController::class, 'logout']);
     Route::get('me', [AuthController::class, 'me']);
+    Route::get('stats', StatsController::class);
 
     Route::get('posts', [PostController::class, 'index']);
     Route::get('posts/{post}', [PostController::class, 'show'])->whereUuid('post');
@@ -31,7 +33,6 @@ Route::middleware(['auth:api', 'throttle:api'])->group(function () {
         Route::match(['put', 'patch'], 'posts/{post}', [PostController::class, 'update'])->whereUuid('post');
         Route::delete('posts/{post}', [PostController::class, 'destroy'])->whereUuid('post');
 
-        Route::post('admin/users/{user}/approve', [UserController::class, 'approve'])->whereUuid('user');
         Route::delete('admin/users/{user}', [UserController::class, 'destroy'])->whereUuid('user');
     });
 

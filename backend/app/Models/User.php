@@ -20,8 +20,6 @@ class User extends Model
 
     public const STATUS_UNVERIFIED = 'unverified';
 
-    public const STATUS_PENDING = 'pending';
-
     public const STATUS_ACTIVE = 'active';
 
     protected function casts(): array
@@ -29,17 +27,12 @@ class User extends Model
         return [
             'password' => 'hashed',
             'email_verified_at' => 'datetime',
-            'approved_at' => 'datetime',
         ];
     }
 
     public function status(): string
     {
-        return match (true) {
-            $this->email_verified_at === null => self::STATUS_UNVERIFIED,
-            $this->approved_at === null => self::STATUS_PENDING,
-            default => self::STATUS_ACTIVE,
-        };
+        return $this->email_verified_at === null ? self::STATUS_UNVERIFIED : self::STATUS_ACTIVE;
     }
 
     public function role(): BelongsTo

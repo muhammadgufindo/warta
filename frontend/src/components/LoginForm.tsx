@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { login } from '@/lib/actions';
 import { FieldError } from './FieldError';
+import { Icon } from './Icon';
 import { FormAlert } from './FormAlert';
 import { PasswordInput } from './PasswordInput';
 import { ResendVerification } from './ResendVerification';
@@ -32,13 +33,7 @@ export function LoginForm({ turnstileSiteKey }: { turnstileSiteKey?: string }) {
   return (
     <div className="space-y-4">
       <form action={formAction} onSubmit={submit} className="space-y-4" aria-busy={pending}>
-        {state.code === 'ACCOUNT_PENDING_APPROVAL' ? (
-          <div role="status" className="alert alert-info alert-soft">
-            <span>{state.message}</span>
-          </div>
-        ) : (
-          state.code !== 'EMAIL_NOT_VERIFIED' && <FormAlert message={state.message} />
-        )}
+        {state.code !== 'EMAIL_NOT_VERIFIED' && <FormAlert message={state.message} />}
 
         <div className="fieldset">
           <label htmlFor="email" className="fieldset-legend">Email</label>
@@ -74,7 +69,7 @@ export function LoginForm({ turnstileSiteKey }: { turnstileSiteKey?: string }) {
           </div>
         )}
 
-        {hint && <p role="alert" className="text-sm text-error">{hint}</p>}
+        {hint && <div role="alert" className="alert alert-error alert-soft py-2.5 text-sm"><Icon name="alert" className="size-4 shrink-0" /><span>{hint}</span></div>}
         <SubmitButton pending={pending} label="Masuk" pendingLabel="Memverifikasi…" className="w-full" />
       </form>
 
