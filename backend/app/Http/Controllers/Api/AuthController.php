@@ -7,6 +7,7 @@ use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\Audit;
 use App\Support\EmailVerification;
 use App\Support\TokenSession;
 use App\Support\Turnstile;
@@ -45,6 +46,7 @@ class AuthController extends Controller
         }
 
         EmailVerification::send($user);
+        Audit::record('authentication', 'user_registered', target: ['type' => 'user', 'id' => $user->id], actorUserId: $user->id);
 
         return response()->json([
             'message' => 'Account created. Check your email to verify it.',
@@ -64,15 +66,25 @@ class AuthController extends Controller
         $passwordMatches = Hash::check($request->validated('password'), $user?->password ?? self::DUMMY_HASH);
 
         if ($user === null || ! $passwordMatches) {
+            Audit::record('authentication', 'login_failed', Audit::FAILURE, metadata: [
+                'reason' => 'invalid_credentials',
+                'accountRef' => Audit::accountRef($request->validated('email')),
+            ]);
+
             throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }
 
         // The account state is only revealed after the password is proven.
         if ($user->status() === User::STATUS_UNVERIFIED) {
+            Audit::record('authentication', 'login_failed', Audit::DENIED, ['type' => 'user', 'id' => $user->id], ['reason' => 'email_not_verified'], $user->id);
+
             return response()->json(['message' => __('auth.unverified'), 'code' => 'EMAIL_NOT_VERIFIED'], 403);
         }
 
-        return response()->json(['data' => TokenSession::issue($user)]);
+        $session = TokenSession::issue($user);
+        Audit::record('authentication', 'login_succeeded', target: ['type' => 'user', 'id' => $user->id], actorUserId: $user->id);
+
+        return response()->json(['data' => $session]);
     }
 
     // The single-use link proves the inbox, so a successful verification also signs the user in.
@@ -83,6 +95,8 @@ class AuthController extends Controller
         $user = $userId === null ? null : User::query()->select(['id', 'role_id', 'name', 'email', 'email_verified_at'])->find($userId);
 
         if ($user === null) {
+            Audit::record('authentication', 'email_verification_failed', Audit::FAILURE, metadata: ['reason' => 'invalid_or_expired_token']);
+
             throw ValidationException::withMessages(['token' => __('auth.verify_invalid')]);
         }
 
@@ -91,7 +105,10 @@ class AuthController extends Controller
             $user->save();
         }
 
-        return response()->json(['message' => 'Email verified.', 'data' => TokenSession::issue($user)]);
+        $session = TokenSession::issue($user);
+        Audit::record('authentication', 'email_verified', target: ['type' => 'user', 'id' => $user->id], metadata: ['signedIn' => true], actorUserId: $user->id);
+
+        return response()->json(['message' => 'Email verified.', 'data' => $session]);
     }
 
     // Always answers the same way, so it cannot be used to find registered emails.
@@ -108,6 +125,8 @@ class AuthController extends Controller
         if ($user !== null) {
             EmailVerification::send($user);
         }
+        // Same record whether or not the account exists, like the response.
+        Audit::record('authentication', 'verification_resend_requested', metadata: ['accountRef' => Audit::accountRef($email)]);
 
         return response()->json(['message' => 'If the account still needs verification, a new email has been sent.']);
     }
@@ -115,6 +134,7 @@ class AuthController extends Controller
     public function logout(Request $request): JsonResponse
     {
         TokenSession::revoke($request->user());
+        Audit::record('authentication', 'logout', target: ['type' => 'user', 'id' => $request->user()->id]);
 
         return response()->json(['message' => 'Logged out.']);
     }

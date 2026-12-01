@@ -224,8 +224,18 @@ timeline per adegan (masuk/daftar/lupa sandi) menentukan kapan tiap elemen muncu
   `durationMs`. Key sensitif di-redact, string dibatasi, error SQL hanya SQLSTATE.
 - Ditulis ke stdout dan file harian (`api-YYYY-MM-DD.log`, `web-YYYY-MM-DD.log`,
   `LOG_DAILY_DAYS`). `X-Request-Id` diteruskan Next.js → Laravel.
-- Halaman `/logs` publik dan read-only; karena itu jangan pernah me-log token, kata sandi,
-  cookie, isi body, atau tautan verifikasi.
+- Event selain HTTP (seperti Gazpro): audit `audit.<kategori>.<aksi>` lewat `App\Support\Audit`
+  (field `category`, `action`, `outcome` success|failure|denied, `actorUserId`, `target`,
+  `metadata`) untuk login berhasil/gagal/throttle, logout, daftar, verifikasi, reset sandi,
+  permission ditolak, rate limit, CRUD post, hapus user; `email.delivery.succeeded|failed`
+  (penerima disamarkan), `media.image.stored`, `startup.dependency.connected|connection_failed`
+  (`php artisan warta:check-dependencies` di entrypoint). Email tidak pernah ditulis mentah:
+  login gagal memakai `Audit::accountRef()` (HMAC), penerima memakai `Audit::maskEmail()`.
+- Setiap aksi baru yang mengubah data atau menyangkut keamanan wajib memanggil `Audit::record`.
+- Halaman `/logs` publik dan read-only, di dalam shell aplikasi (sidebar ringkas untuk tamu):
+  ringkasan, cari, filter kategori/level/tanggal, telusur satu request di log API + web, detail
+  JSON dengan salin request ID, pagination, export CSV (`/logs/export`, filter sama). Karena
+  publik, jangan pernah me-log token, kata sandi, cookie, isi body, email, atau tautan verifikasi.
 
 ## Docker dan deploy
 

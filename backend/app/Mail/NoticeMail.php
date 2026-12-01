@@ -2,9 +2,12 @@
 
 namespace App\Mail;
 
+use App\Logging\JsonLineFormatter;
+use App\Support\Audit;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
@@ -23,6 +26,7 @@ class NoticeMail extends Mailable
         public string $actionLabel,
         public string $actionUrl,
         public ?string $footnote = null,
+        public string $notificationType = 'notice',
     ) {}
 
     /**
@@ -32,10 +36,15 @@ class NoticeMail extends Mailable
     public function sendAfterResponse(string $to): void
     {
         defer(function () use ($to) {
+            // The recipient is masked; the request ID (shared log context) ties it to the request.
+            $fields = ['notificationType' => $this->notificationType, 'recipient' => Audit::maskEmail($to)];
+            $startedAt = hrtime(true);
+
             try {
                 Mail::to($to)->send($this);
+                Log::info('Email delivered to the SMTP server', ['event' => 'email.delivery.succeeded', ...$fields, 'durationMs' => round((hrtime(true) - $startedAt) / 1e6, 2)]);
             } catch (Throwable $e) {
-                report($e);
+                Log::error('Email delivery failed', ['event' => 'email.delivery.failed', ...$fields, 'durationMs' => round((hrtime(true) - $startedAt) / 1e6, 2), 'error' => JsonLineFormatter::error($e)]);
             }
         });
     }

@@ -54,7 +54,10 @@ Demo: https://warta.anaverse.biz.id · Log publik: https://warta.anaverse.biz.id
   baru, mencabut semua sesi, dan mengirim email pemberitahuan.
 - **Cloudflare Turnstile** di login, daftar, dan lupa kata sandi (aktif bila kunci diisi).
 - **RBAC**: role `member` dan `admin` dengan permission eksplisit.
-- **Log**: JSON satu baris per record ke stdout dan file harian, plus halaman publik `/logs`.
+- **Log**: JSON satu baris per record ke stdout dan file harian (format Gazpro), termasuk audit
+  trail (login, reset sandi, CRUD post, hapus user, permission ditolak, rate limit), status email,
+  upload gambar, dan cek koneksi saat start. Halaman publik `/logs`: ringkasan, cari, filter,
+  telusur per request ID, detail JSON, export CSV.
 - **UI**: DaisyUI, tema light dengan 11 preset warna dari sistem tema Safarana (default hijau-emas, bisa diganti di sidebar), Plus Jakarta Sans, responsif mulai 360 px,
   lolos axe tanpa pelanggaran serius, dan 404 yang benar untuk URL tak dikenal.
 

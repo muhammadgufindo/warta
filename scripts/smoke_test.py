@@ -323,6 +323,23 @@ codes = [req("POST", "/api/login", {"email": "ratelimit@warta.local", "password"
 check(f"login rate limit -> 429 ({codes})", 429 in codes, codes)
 s, j = req("POST", "/api/email/resend", {"email": "nobody@warta.local"}); check("resend is generic 200", s == 200, (s, j))
 
+# Audit trail and other Gazpro-style events, read back through the public CSV export.
+time.sleep(1)
+s, csv_api, h = req("GET", "/logs/export?source=api", raw=True)
+csv_api = csv_api.decode(errors="replace")
+check("log CSV export 200 text/csv", s == 200 and h.get("Content-Type", "").startswith("text/csv") and csv_api.startswith("timestamp,level,category"), (s, h.get("Content-Type")))
+for event in ["audit.authentication.user_registered", "audit.authentication.login_succeeded", "audit.authentication.login_failed",
+              "audit.authentication.login_throttled", "audit.authentication.email_verified", "audit.authentication.logout",
+              "audit.authentication.password_reset_requested", "audit.authentication.password_reset_succeeded",
+              "audit.authorization.permission_denied", "audit.post.created", "audit.post.updated", "audit.post.deleted",
+              "audit.user.deleted", "email.delivery.succeeded", "media.image.stored", "startup.dependency.connected"]:
+    check(f"log has {event}", event in csv_api, "missing")
+check("logs never contain the raw test email", email not in csv_api and email.split("@")[0] not in csv_api)
+check("failed login logged with accountRef only", re.search(r"login_failed.*accountRef", csv_api) is not None)
+s, csv_f, _ = req("GET", "/logs/export?source=api&category=audit&level=warn", raw=True)
+rows = csv_f.decode(errors="replace").splitlines()[1:]
+check("export honours category + level filters", rows and all('"audit"' in r and '"warning"' in r for r in rows), rows[:2])
+
 s, body, h = req("GET", "/login", raw=True); check("frontend /login 200", s == 200 and b"Selamat datang kembali" in body, s)
 check("CSP header present", "Content-Security-Policy" in h, list(h.keys()))
 s, body, h = req("GET", "/logs?source=api", raw=True); check("public /logs 200 with entries", s == 200 and b"http.request" in body, s)

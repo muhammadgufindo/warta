@@ -23,7 +23,7 @@ export type LogEvent = keyof typeof messages;
 // turbopackIgnore keeps the build from tracing the whole project for these runtime-only paths.
 const LOG_DIR = process.env.LOG_DIR ?? join(/* turbopackIgnore: true */ process.cwd(), 'logs');
 const LOG_DAYS = Math.max(1, Number.parseInt(process.env.LOG_DAILY_DAYS ?? '14', 10) || 14);
-const SENSITIVE_KEY = /(authorization|cookie|token|password|passwd|secret|credential|api.?key|private.?key|request.?body|response.?body)/i;
+const SENSITIVE_KEY = /(authorization|cookie|token|password|passwd|secret|credential|api.?key|private.?key|email.?address|phone|request.?body|response.?body)/i;
 const RESERVED_KEYS = new Set(['timestamp', 'level', 'service', 'environment', 'event', 'message']);
 const FILE_PATTERN = /^web-(\d{4}-\d{2}-\d{2})\.log$/;
 

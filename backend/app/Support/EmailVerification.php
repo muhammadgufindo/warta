@@ -35,6 +35,7 @@ final class EmailVerification
             actionLabel: 'Verifikasi dan masuk',
             actionUrl: $url,
             footnote: 'Tautan berlaku 24 jam. Abaikan email ini jika Anda tidak merasa mendaftar.',
+            notificationType: 'email_verification',
         ))->sendAfterResponse($email);
     }
 

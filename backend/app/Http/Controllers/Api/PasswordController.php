@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Mail\NoticeMail;
 use App\Models\User;
+use App\Support\Audit;
 use App\Support\PasswordReset;
 use App\Support\TokenSession;
 use App\Support\Turnstile;
@@ -30,6 +31,7 @@ class PasswordController extends Controller
         if ($user !== null) {
             PasswordReset::send($user);
         }
+        Audit::record('authentication', 'password_reset_requested', metadata: ['accountRef' => Audit::accountRef($email)]);
 
         return response()->json(['message' => 'If the email is registered, a reset link has been sent.']);
     }
@@ -46,6 +48,8 @@ class PasswordController extends Controller
         $user = $userId === null ? null : User::query()->select(['id', 'name', 'email', 'password'])->find($userId);
 
         if ($user === null) {
+            Audit::record('authentication', 'password_reset_failed', Audit::FAILURE, metadata: ['reason' => 'invalid_or_expired_token']);
+
             throw ValidationException::withMessages(['token' => __('auth.reset_invalid')]);
         }
 
@@ -54,6 +58,7 @@ class PasswordController extends Controller
 
         // Anyone signed in with the old password is signed out.
         TokenSession::revokeAll($user->id);
+        Audit::record('authentication', 'password_reset_succeeded', target: ['type' => 'user', 'id' => $user->id], metadata: ['sessionsRevoked' => true], actorUserId: $user->id);
 
         (new NoticeMail(
             mailSubject: 'Kata sandi Warta Anda telah diubah',
@@ -61,6 +66,7 @@ class PasswordController extends Controller
             lines: ['Kata sandi akun Warta Anda baru saja diubah dan semua sesi yang masuk telah dikeluarkan.', 'Jika bukan Anda yang mengubahnya, segera atur ulang kata sandi Anda.'],
             actionLabel: 'Masuk ke Warta',
             actionUrl: rtrim((string) config('app.url'), '/').'/login',
+            notificationType: 'password_changed',
         ))->sendAfterResponse($user->email);
 
         return response()->json(['message' => 'Password updated.']);

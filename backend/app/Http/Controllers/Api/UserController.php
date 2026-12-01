@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\Audit;
 use App\Support\PostCache;
 use App\Support\PostImage;
 use App\Support\TokenSession;
@@ -133,6 +134,8 @@ class UserController extends Controller
             ->first() ?? abort(404);
 
         if ($model->id === $request->user()->id || $model->role === Role::ADMIN) {
+            Audit::record('user', 'deleted', Audit::DENIED, ['type' => 'user', 'id' => $model->id], ['reason' => 'admin_account']);
+
             return response()->json(['message' => 'Admin accounts cannot be deleted here.'], 403);
         }
 
@@ -148,6 +151,7 @@ class UserController extends Controller
         array_map(PostImage::delete(...), $images);
         TokenSession::revokeAll($model->id);
         PostCache::flush();
+        Audit::record('user', 'deleted', target: ['type' => 'user', 'id' => $model->id], metadata: ['imagesDeleted' => count($images), 'sessionsRevoked' => true]);
 
         return response()->json(['message' => 'User deleted.']);
     }

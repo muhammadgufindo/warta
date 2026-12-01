@@ -43,6 +43,7 @@ final class PasswordReset
             actionLabel: 'Buat kata sandi baru',
             actionUrl: rtrim((string) config('app.url'), '/').'/reset-password?token='.$token,
             footnote: 'Tautan berlaku 60 menit dan hanya bisa dipakai sekali. Abaikan email ini jika Anda tidak memintanya; kata sandi Anda tidak berubah.',
+            notificationType: 'password_reset',
         ))->sendAfterResponse($user->email);
     }
 

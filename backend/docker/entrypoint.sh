@@ -11,5 +11,6 @@ fi
 php artisan config:cache --no-interaction
 php artisan route:cache --no-interaction
 php artisan event:cache --no-interaction
+php artisan warta:check-dependencies --no-interaction || true
 
 exec "$@"

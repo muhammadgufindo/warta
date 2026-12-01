@@ -23,13 +23,18 @@ export type LogEntry = {
   event?: string;
   message?: string;
   requestId?: string;
+  category?: string;
+  action?: string;
+  outcome?: string;
+  actorUserId?: string;
+  target?: { type?: string; id?: string };
   request?: { method?: string; path?: string };
   response?: { statusCode?: number | null };
   durationMs?: number;
   [key: string]: unknown;
 };
 
-const TAIL_BYTES = 512 * 1024;
+const TAIL_BYTES = 2 * 1024 * 1024;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export async function listLogDates(source: LogSource): Promise<string[]> {
@@ -84,4 +89,60 @@ export async function readLogTail(source: LogSource, date: string, limit: number
   } finally {
     await handle.close();
   }
+}
+
+// Filters of the log view (and its CSV export).
+export const LEVEL_FILTERS = { all: 'Semua level', info: 'Info', warn: 'Warning', error: 'Error' } as const;
+export type LevelFilter = keyof typeof LEVEL_FILTERS;
+
+export const CATEGORY_FILTERS = { all: 'Semua kategori', http: 'HTTP', audit: 'Audit', email: 'Email', media: 'Media', system: 'Sistem' } as const;
+export type CategoryFilter = keyof typeof CATEGORY_FILTERS;
+
+export type LogFilters = { level: LevelFilter; category: CategoryFilter; q: string; request: string };
+
+export const levelGroup = (level = ''): 'error' | 'warn' | 'info' | 'debug' =>
+  ['error', 'critical', 'alert', 'emergency'].includes(level) ? 'error' : ['warn', 'warning'].includes(level) ? 'warn' : level === 'debug' ? 'debug' : 'info';
+
+export function categoryOf(event = ''): Exclude<CategoryFilter, 'all'> {
+  if (event.startsWith('audit.')) return 'audit';
+  if (event.startsWith('http.') || event.startsWith('api.')) return 'http';
+  if (event.startsWith('email.')) return 'email';
+  if (event.startsWith('media.')) return 'media';
+  return 'system';
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function parseFilters(params: Record<string, string | undefined>): LogFilters {
+  return {
+    level: params.level && params.level in LEVEL_FILTERS ? (params.level as LevelFilter) : 'all',
+    category: params.category && params.category in CATEGORY_FILTERS ? (params.category as CategoryFilter) : 'all',
+    q: (params.q ?? '').trim().slice(0, 100),
+    request: params.request && UUID.test(params.request) ? params.request.toLowerCase() : '',
+  };
+}
+
+export function filterEntries(entries: LogEntry[], filters: LogFilters): LogEntry[] {
+  const q = filters.q.toLowerCase();
+  return entries.filter(
+    (entry) =>
+      (filters.level === 'all' || levelGroup(entry.level) === filters.level) &&
+      (filters.category === 'all' || categoryOf(entry.event) === filters.category) &&
+      (!filters.request || entry.requestId === filters.request) &&
+      (!q || JSON.stringify(entry).toLowerCase().includes(q)),
+  );
+}
+
+const MAX_READ = 2000;
+
+/**
+ * The entries to show, newest first. Tracing one request reads both sources and orders the lines
+ * by time, so the web call and the API work it caused read as one story.
+ */
+export async function loadEntries(source: LogSource, date: string, filters: LogFilters): Promise<LogEntry[]> {
+  if (filters.request) {
+    const all = (await Promise.all((Object.keys(LOG_SOURCES) as LogSource[]).map((key) => readLogTail(key, date, MAX_READ)))).flat();
+    return filterEntries(all, filters).sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
+  }
+  return filterEntries(await readLogTail(source, date, MAX_READ), filters);
 }

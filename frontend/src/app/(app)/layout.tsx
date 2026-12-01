@@ -5,15 +5,17 @@ import { NavGroup } from '@/components/NavLinks';
 import { ThemePicker } from '@/components/ThemePicker';
 import { Wordmark } from '@/components/Wordmark';
 import { logout } from '@/lib/actions';
-import { getMe } from '@/lib/me';
+import { getMeOrNull } from '@/lib/me';
 
 const roleLabels: Record<string, string> = { admin: 'Admin', member: 'Member' };
 
 // App shell, Safarana style: a deep-primary sidebar (brand, write button, menu groups, theme, account)
 // beside a cream workspace.
 export default async function AppLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
-  const user = await getMe();
-  const initials = user.name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
+  // Guests reach this shell only on the public log page; private pages are guarded by the proxy
+  // and by their own API calls.
+  const user = await getMeOrNull();
+  const initials = user?.name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase() ?? '';
 
   return (
     <>
@@ -47,39 +49,47 @@ export default async function AppLayout({ children, modal }: { children: React.R
               <DrawerClose />
             </div>
 
-            <Link href="/posts/new" scroll={false} className="btn btn-gold mt-7 w-full">
-              <Icon name="plus" />
-              Tulis post
-            </Link>
+            {user && (
+              <Link href="/posts/new" scroll={false} className="btn btn-gold mt-7 w-full">
+                <Icon name="plus" />
+                Tulis post
+              </Link>
+            )}
 
             <nav aria-label="Menu utama" className="mt-7 space-y-6">
-              <NavGroup
-                label="Menu"
-                links={[
-                  { href: '/dashboard', label: 'Dashboard', icon: 'grid', exact: true },
-                  { href: '/posts', label: 'Post', icon: 'list', exact: false },
-                  { href: '/users', label: 'Pengguna', icon: 'user', exact: false },
-                ]}
-              />
+              {user && (
+                <NavGroup
+                  label="Menu"
+                  links={[
+                    { href: '/dashboard', label: 'Dashboard', icon: 'grid', exact: true },
+                    { href: '/posts', label: 'Post', icon: 'list', exact: false },
+                    { href: '/users', label: 'Pengguna', icon: 'user', exact: false },
+                  ]}
+                />
+              )}
               <NavGroup label="Sistem" links={[{ href: '/logs', label: 'Log aplikasi', icon: 'chart', exact: false }]} />
             </nav>
 
             <div className="mt-auto space-y-3 border-t border-white/10 pt-4">
               <ThemePicker />
-              <div className="flex items-center gap-3 rounded-xl bg-white/[0.06] p-2.5">
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gold text-sm font-semibold text-white" aria-hidden="true">
-                  {initials}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-white">{user.name}</p>
-                  <p className="truncate text-xs text-white/60">{roleLabels[user.role] ?? user.role} · {user.email}</p>
+              {user ? (
+                <div className="flex items-center gap-3 rounded-xl bg-white/[0.06] p-2.5">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gold text-sm font-semibold text-white" aria-hidden="true">
+                    {initials}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-white">{user.name}</p>
+                    <p className="truncate text-xs text-white/60">{roleLabels[user.role] ?? user.role} · {user.email}</p>
+                  </div>
+                  <form action={logout}>
+                    <button type="submit" className="btn btn-ghost btn-sm btn-square text-white/60 hover:bg-white/10 hover:text-white" aria-label="Keluar" title="Keluar">
+                      <Icon name="logout" />
+                    </button>
+                  </form>
                 </div>
-                <form action={logout}>
-                  <button type="submit" className="btn btn-ghost btn-sm btn-square text-white/60 hover:bg-white/10 hover:text-white" aria-label="Keluar" title="Keluar">
-                    <Icon name="logout" />
-                  </button>
-                </form>
-              </div>
+              ) : (
+                <Link href="/login" className="btn btn-gold w-full">Masuk</Link>
+              )}
             </div>
           </aside>
         </div>

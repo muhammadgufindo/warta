@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PostResource;
 use App\Models\Post;
+use App\Support\Audit;
 use App\Support\PostBody;
 use App\Support\PostCache;
 use App\Support\PostImage;
@@ -120,6 +121,7 @@ class PostController extends Controller
         }
 
         PostCache::flush();
+        Audit::record('post', 'created', target: ['type' => 'post', 'id' => $post->id], metadata: ['status' => $status, 'imageCount' => count($stored)]);
         $post->setAttribute('author_name', $user->name);
         $post->setAttribute('images', $stored);
 
@@ -135,6 +137,7 @@ class PostController extends Controller
         Gate::authorize('update', $model);
 
         $data = $request->validate(self::rules());
+        $previousStatus = $model->status;
         $status = $data['status'] ?? $model->status;
         $body = self::cleanBody($data['body'] ?? '', $status);
 
@@ -174,6 +177,13 @@ class PostController extends Controller
         array_map(PostImage::delete(...), $remove);
 
         PostCache::flush();
+        Audit::record('post', 'updated', target: ['type' => 'post', 'id' => $model->id], metadata: array_filter([
+            'status' => $status,
+            'statusChanged' => $previousStatus !== $status ? "{$previousStatus}->{$status}" : null,
+            'imagesAdded' => count($stored),
+            'imagesRemoved' => count($remove),
+            'imageCount' => count($keep) + count($stored),
+        ], fn ($value) => $value !== null));
         // Only the owner can update a post, so the author is the current user.
         $model->setAttribute('author_name', $request->user()->name);
         $model->setAttribute('images', [...$keep, ...$stored]);
@@ -181,7 +191,7 @@ class PostController extends Controller
         return new PostResource($model);
     }
 
-    public function destroy(string $post): JsonResponse
+    public function destroy(Request $request, string $post): JsonResponse
     {
         $model = $this->findForWrite($post);
 
@@ -192,6 +202,11 @@ class PostController extends Controller
 
         array_map(PostImage::delete(...), $images);
         PostCache::flush();
+        Audit::record('post', 'deleted', target: ['type' => 'post', 'id' => $model->id], metadata: [
+            'imagesDeleted' => count($images),
+            // Admins may delete other people's posts (moderation).
+            'moderation' => $model->user_id !== $request->user()->id,
+        ]);
 
         return response()->json(['message' => 'Post deleted.']);
     }

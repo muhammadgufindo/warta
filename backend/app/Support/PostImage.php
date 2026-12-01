@@ -4,6 +4,7 @@ namespace App\Support;
 
 use GdImage;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -25,6 +26,7 @@ final class PostImage
 
     public static function store(UploadedFile $file): string
     {
+        $startedAt = hrtime(true);
         $source = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
 
         if (! $source instanceof GdImage) {
@@ -51,6 +53,18 @@ final class PostImage
 
             throw $e;
         }
+
+        Log::info('Image re-encoded to WebP', [
+            'event' => 'media.image.stored',
+            'mediaId' => $name,
+            'sourceType' => $file->getMimeType(),
+            'sourceBytes' => $file->getSize(),
+            'storedBytes' => (int) @filesize("{$directory}/{$name}.webp"),
+            'thumbBytes' => (int) @filesize("{$directory}/{$name}-thumb.webp"),
+            'width' => imagesx($source),
+            'height' => imagesy($source),
+            'durationMs' => round((hrtime(true) - $startedAt) / 1e6, 2),
+        ]);
 
         return $name;
     }

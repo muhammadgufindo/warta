@@ -14,7 +14,7 @@ use Throwable;
  */
 class JsonLineFormatter implements FormatterInterface
 {
-    private const SENSITIVE_KEY = '/(authorization|cookie|token|password|passwd|secret|credential|api.?key|private.?key|request.?body|response.?body)/i';
+    private const SENSITIVE_KEY = '/(authorization|cookie|token|password|passwd|secret|credential|api.?key|private.?key|email.?address|phone|request.?body|response.?body)/i';
 
     private const RESERVED_KEYS = ['timestamp', 'level', 'service', 'environment', 'event', 'message'];
 
