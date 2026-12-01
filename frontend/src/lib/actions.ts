@@ -66,6 +66,37 @@ export async function resendVerification(_: FormState, formData: FormData): Prom
   return { success: 'Jika akun masih perlu verifikasi, email baru sudah dikirim. Cek juga folder spam.', values: { email } };
 }
 
+export async function forgotPassword(_: FormState, formData: FormData): Promise<FormState> {
+  const email = text(formData, 'email').trim();
+  const result = await api('/api/password/forgot', {
+    method: 'POST',
+    auth: false,
+    body: { email, turnstile_token: text(formData, 'turnstile_token') },
+  });
+
+  if (!result.ok) {
+    return { message: result.message, errors: result.errors, values: { email } };
+  }
+  return { success: 'Jika email terdaftar, tautan untuk membuat kata sandi baru sudah dikirim. Cek juga folder spam.', values: { email } };
+}
+
+export async function resetPassword(_: FormState, formData: FormData): Promise<FormState> {
+  const result = await api('/api/password/reset', {
+    method: 'POST',
+    auth: false,
+    body: {
+      token: text(formData, 'token'),
+      password: text(formData, 'password'),
+      password_confirmation: text(formData, 'password_confirmation'),
+    },
+  });
+
+  if (!result.ok) {
+    return { message: result.errors.token?.[0] ?? result.message, errors: result.errors };
+  }
+  redirect('/login?status=password-reset');
+}
+
 export async function logout(): Promise<void> {
   // The session is removed locally even if the API is unreachable.
   await api('/api/logout', { method: 'POST' });

@@ -32,7 +32,10 @@ Demo: https://warta.anaverse.biz.id · Log publik: https://warta.anaverse.biz.id
   menjadi WebP + thumbnail 480 px. Contoh nyata: PNG 13,2 MB → 458 KB.
 - **Akun baru**: verifikasi email → persetujuan admin → baru bisa login. Admin dapat menyetujui
   dan menghapus pendaftar (beserta post-nya) di halaman **Pengguna**.
-- **Cloudflare Turnstile** di login dan daftar (aktif bila kunci diisi).
+- **Lupa kata sandi**: `POST /api/password/forgot` (jawaban selalu sama, Turnstile, 3x/jam per
+  email) mengirim tautan sekali pakai (60 menit); `POST /api/password/reset` menyimpan kata sandi
+  baru, mencabut semua sesi, dan mengirim email pemberitahuan.
+- **Cloudflare Turnstile** di login, daftar, dan lupa kata sandi (aktif bila kunci diisi).
 - **RBAC**: role `member` dan `admin` dengan permission eksplisit.
 - **Log**: JSON satu baris per record ke stdout dan file harian, plus halaman publik `/logs`.
 - **UI**: DaisyUI dengan tema light editorial (Instrument Serif + Geist), responsif mulai 360 px,

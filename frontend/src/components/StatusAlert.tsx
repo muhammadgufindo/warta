@@ -7,6 +7,7 @@ const messages: Record<string, { text: string; tone: 'alert-success' | 'alert-in
   registered: { text: 'Akun dibuat. Buka email Anda untuk verifikasi, lalu tunggu persetujuan admin.', tone: 'alert-success' },
   verified: { text: 'Email terverifikasi. Admin akan meninjau akun Anda; Anda akan mendapat email saat disetujui.', tone: 'alert-success' },
   'logged-out': { text: 'Anda sudah keluar.', tone: 'alert-info' },
+  'password-reset': { text: 'Kata sandi berhasil diubah. Silakan masuk dengan kata sandi baru.', tone: 'alert-success' },
   expired: { text: 'Sesi Anda berakhir. Silakan masuk kembali.', tone: 'alert-warning' },
 };
 

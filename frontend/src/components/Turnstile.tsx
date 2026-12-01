@@ -35,7 +35,7 @@ function loadScript(): Promise<void> {
 
 type Props = {
   siteKey: string;
-  action: 'login' | 'register';
+  action: 'login' | 'register' | 'forgot';
   // Changes after each submission; tokens are single-use, so the widget is reset.
   resetKey: unknown;
   onToken: (token: string | null) => void;

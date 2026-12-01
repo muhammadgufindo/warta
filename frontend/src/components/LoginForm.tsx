@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { login } from '@/lib/actions';
 import { FieldError } from './FieldError';
@@ -58,7 +59,10 @@ export function LoginForm({ turnstileSiteKey }: { turnstileSiteKey?: string }) {
         </div>
 
         <div className="fieldset">
-          <label htmlFor="password" className="fieldset-legend">Kata sandi</label>
+          <div className="flex items-center justify-between">
+            <label htmlFor="password" className="fieldset-legend">Kata sandi</label>
+            <Link href="/forgot-password" className="link-warta py-1 text-sm text-primary">Lupa kata sandi?</Link>
+          </div>
           <PasswordInput id="password" name="password" autoComplete="current-password" invalid={Boolean(errors.password)} describedBy={errors.password ? 'password-error' : undefined} />
           <FieldError id="password-error" messages={errors.password} />
         </div>

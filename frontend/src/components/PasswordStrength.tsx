@@ -34,7 +34,7 @@ export function PasswordStrength({ value }: { value: string }) {
   return (
     <div className="space-y-2" aria-live="polite">
       <div className="flex items-center gap-3">
-        <progress className={`progress h-1.5 flex-1 transition-all ${level.tone}`} value={percent} max={100} aria-label="Kekuatan kata sandi" />
+        <progress className={`progress h-1.5 flex-1 ${level.tone}`} value={percent} max={100} aria-label="Kekuatan kata sandi" />
         <span className={`w-20 text-right text-xs font-medium ${value ? level.text : 'text-muted'}`}>{value ? level.label : 'Belum diisi'}</span>
       </div>
       <ul className="grid gap-1 text-xs sm:grid-cols-2">

@@ -137,6 +137,10 @@ body {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
+/* DaisyUI draws the ring on the .input wrapper; the field inside must not add a second one. */
+.input input:focus-visible {
+  outline: none;
+}
 
 /* A short rise on page content; disabled for people who prefer reduced motion. */
 @keyframes warta-rise {

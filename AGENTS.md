@@ -102,6 +102,7 @@ Jangan menambah folder atau layer tanpa kebutuhan nyata.
 | Sesi token | `auth:session:<sha256(token)>` | `AUTH_TOKEN_TTL` |
 | Index sesi per user | `auth:user:<uuid>` (SET) | ikut sesi terbaru |
 | Token verifikasi email | `auth:verify:<sha256(token)>` | 24 jam, sekali pakai (`GETDEL`) |
+| Token reset kata sandi | `auth:reset:<sha256(token)>` + `auth:reset-user:<uuid>` | 60 menit, sekali pakai; permintaan baru membatalkan yang lama |
 | Rate limit | cache store Redis (`auth`, `api`, `writes`, `resend`) | window limiter |
 | Cache post | `cache:posts:v<ver>:page:<n>` / `item:<uuid>` | `POSTS_CACHE_TTL` |
 | Versi cache | `cache:posts:ver` (`INCR` setiap tulis) | tanpa TTL |
@@ -127,7 +128,9 @@ Jangan menambah folder atau layer tanpa kebutuhan nyata.
   berhasil bila terverifikasi **dan** disetujui (`403` dengan `code` `EMAIL_NOT_VERIFIED`
   atau `ACCOUNT_PENDING_APPROVAL`, hanya setelah password benar).
 - Login gagal: pesan generik dan dummy hash agar waktunya sama.
-- Cloudflare Turnstile di login dan daftar, diverifikasi di Laravel (`action` harus cocok).
+- Lupa kata sandi: jawaban generik, Turnstile (`action` `forgot`), rate limit `resend`; reset
+  memakai aturan kata sandi yang sama, mencabut semua sesi, lalu mengirim email pemberitahuan.
+- Cloudflare Turnstile di login, daftar, dan lupa kata sandi, diverifikasi di Laravel (`action` harus cocok).
   Nonaktif bila `TURNSTILE_SECRET_KEY` kosong (lokal/API testing).
 - Hapus user atau ubah role → cabut semua sesi user (`TokenSession::revokeAll`).
 - Kata sandi: min. 8, huruf besar + kecil, angka (`Password::min(8)->letters()->mixedCase()->numbers()`), maks. 72.

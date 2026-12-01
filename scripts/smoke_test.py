@@ -167,14 +167,15 @@ check("multipart update remove_image -> image null", s == 200 and j["data"]["ima
 s, _, _ = req("GET", img.get("url", "/x"), raw=True); check("old image file deleted", s == 404, s)
 s, body, _ = req("GET", "/media/posts/..%2f..%2fetc%2fpasswd", raw=True); check("media path traversal blocked", s in (400, 404) and b"root:" not in body, s)
 
+# Laravel uses prepared statements, which the general log records as Prepare/Execute.
 sql("SET GLOBAL general_log_file='/tmp/q.log'; SET GLOBAL general_log=1;")
 compose("exec", "-T", "redis", "sh", "-c", 'redis-cli -a "$REDIS_PASSWORD" --no-auth-warning -n 1 INCR warta:cache:posts:ver >/dev/null')
 time.sleep(0.3)
-before = compose("exec", "-T", "mariadb", "sh", "-c", "grep -c 'Query' /tmp/q.log || true").strip()
+before = compose("exec", "-T", "mariadb", "sh", "-c", "grep -c 'Execute' /tmp/q.log || true").strip()
 req("GET", "/api/posts", token=demo); time.sleep(0.3)
-mid = compose("exec", "-T", "mariadb", "sh", "-c", "grep -c 'Query' /tmp/q.log || true").strip()
+mid = compose("exec", "-T", "mariadb", "sh", "-c", "grep -c 'Execute' /tmp/q.log || true").strip()
 req("GET", "/api/posts", token=demo); req("GET", "/api/me", token=demo); time.sleep(0.3)
-after = compose("exec", "-T", "mariadb", "sh", "-c", "grep -c 'Query' /tmp/q.log || true").strip()
+after = compose("exec", "-T", "mariadb", "sh", "-c", "grep -c 'Execute' /tmp/q.log || true").strip()
 sql("SET GLOBAL general_log=0;")
 miss, hit = int(mid) - int(before), int(after) - int(mid)
 check(f"list cache miss uses 2 queries (got {miss})", miss == 2, miss)
@@ -185,6 +186,43 @@ check("sessions stored by sha256 hash", keys and all(re.fullmatch(r"warta:auth:s
 check("raw token not in Redis keys", demo not in keys)
 ttl = compose("exec", "-T", "redis", "sh", "-c", f'redis-cli -a "$REDIS_PASSWORD" --no-auth-warning TTL {keys.split()[0]}').strip()
 check("session has TTL", int(ttl) > 0, ttl)
+
+def inbox_link(address, subject_part, path):
+    for _ in range(20):
+        with urllib.request.urlopen(MAILPIT + "/api/v1/search?query=" + urllib.parse.quote("to:" + address), timeout=10) as r:
+            msgs = [m for m in json.load(r)["messages"] if subject_part in m["Subject"]]
+        if msgs:
+            with urllib.request.urlopen(MAILPIT + "/api/v1/message/" + msgs[0]["ID"], timeout=10) as r:
+                m = json.load(r)
+            found = re.findall(path + r"\?token=([A-Za-z0-9_-]{43})", m["Text"] + m["HTML"])
+            return found[-1] if found else None
+        time.sleep(0.5)
+    return None
+
+s1, j1 = req("POST", "/api/password/forgot", {"email": "nobody-reset@warta.local"})
+s2, j2 = req("POST", "/api/password/forgot", {"email": email})
+check("forgot password: same answer for unknown and known email", s1 == s2 == 200 and j1 == j2, (s1, j1, s2, j2))
+reset_token = inbox_link(email, "Atur ulang", "reset-password")
+check("reset email delivered with a link", reset_token, "no reset email")
+reset_token = reset_token or "x" * 43
+s, j = req("POST", "/api/password/reset", {"token": reset_token, "password": "lemah", "password_confirmation": "lemah"})
+check("weak new password -> 422 (token not consumed)", s == 422 and "password" in j.get("errors", {}), (s, j))
+s, j = req("POST", "/api/password/reset", {"token": reset_token, "password": "BaruSekali123", "password_confirmation": "BaruSekali123"})
+check("reset password -> 200", s == 200, (s, j))
+s, j = req("GET", "/api/me", token=tester); check("old sessions revoked after reset -> 401", s == 401, s)
+s, j = req("POST", "/api/password/reset", {"token": reset_token, "password": "BaruSekali123", "password_confirmation": "BaruSekali123"})
+check("reset token single-use -> 422", s == 422 and "token" in j.get("errors", {}), (s, j))
+s, j = req("POST", "/api/login", {"email": email, "password": "Rahasia123"}); check("old password rejected", s == 422, (s, j))
+s, j = req("POST", "/api/login", {"email": email, "password": "BaruSekali123"}); check("new password signs in", s == 200, (s, j))
+tester = j.get("data", {}).get("token", tester)
+def has_subject(address, subject_part):
+    for _ in range(20):
+        with urllib.request.urlopen(MAILPIT + "/api/v1/search?query=" + urllib.parse.quote("to:" + address), timeout=10) as r:
+            if any(subject_part in m["Subject"] for m in json.load(r)["messages"]):
+                return True
+        time.sleep(0.5)
+    return False
+check("password-changed notice emailed", has_subject(email, "telah diubah"))
 
 s, j = req("DELETE", f"/api/posts/{post_id}", token=admin); check("admin moderation delete -> 200", s == 200, (s, j))
 s, j = req("GET", f"/api/posts/{post_id}", token=demo); check("deleted post -> 404", s == 404, s)
@@ -206,6 +244,8 @@ s, body, h = req("GET", "/login", raw=True); check("frontend /login 200", s == 2
 check("CSP header present", "Content-Security-Policy" in h, list(h.keys()))
 s, body, h = req("GET", "/logs?source=api", raw=True); check("public /logs 200 with entries", s == 200 and b"http.request" in body, s)
 check("logs page never shows tokens", demo.encode() not in body and admin.encode() not in body and verify_token.encode() not in body)
+s, body, h = req("GET", "/forgot-password", raw=True); check("frontend /forgot-password 200", s == 200 and b"Lupa kata sandi" in body, s)
+s, body, h = req("GET", "/reset-password?token=bad", raw=True); check("reset page handles bad token", s == 200 and b"Tautan tidak valid" in body, s)
 s, body, h = req("GET", "/verify-email?token=bad", raw=True); check("verify page handles bad token", s == 200 and b"Verifikasi gagal" in body, s)
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k): return None

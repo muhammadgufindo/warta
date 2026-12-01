@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\PasswordController;
 use App\Http\Controllers\Api\PostController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
@@ -15,6 +16,8 @@ Route::middleware('throttle:auth')->group(function () {
 });
 
 Route::post('email/resend', [AuthController::class, 'resendVerification'])->middleware('throttle:resend');
+Route::post('password/forgot', [PasswordController::class, 'forgot'])->middleware('throttle:resend');
+Route::post('password/reset', [PasswordController::class, 'reset'])->middleware('throttle:auth');
 
 Route::middleware(['auth:api', 'throttle:api'])->group(function () {
     Route::post('logout', [AuthController::class, 'logout']);

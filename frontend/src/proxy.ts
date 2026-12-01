@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
 const TOKEN_COOKIE = 'warta_token';
-const GUEST_ONLY = new Set(['/login', '/register']);
+const GUEST_ONLY = new Set(['/login', '/register', '/forgot-password']);
 // Only these paths need a session. Every other path renders normally, so an unknown URL gets
 // a real 404 instead of a redirect to the sign-in page.
 const PRIVATE = /^\/(?:$|posts(?:\/|$)|admin(?:\/|$))/;
