@@ -106,6 +106,12 @@ export function AuthSceneMobile() {
   );
 }
 
+const MOCK_POSTS = [
+  { title: 'Catatan rilis Desember', meta: '3 gambar · baru saja', draft: true },
+  { title: 'Rate limit login dengan Redis', meta: 'Demo Member · 2 menit baca', draft: false },
+  { title: 'Cookie HttpOnly untuk token', meta: 'Demo Member · 3 menit baca', draft: false },
+];
+
 // A small mock of the Warta app: sidebar, then post rows (or a sign-up form).
 function AppWindow({ variant }: { variant: Scene }) {
   return (
@@ -128,12 +134,15 @@ function AppWindow({ variant }: { variant: Scene }) {
         </div>
         <div className="space-y-2.5 p-3.5">
           {variant === 'login' ? (
-            [0, 1, 2].map((row) => (
-              <div key={row} className="flex items-center gap-3 rounded-xl border border-base-300 p-2.5">
+            MOCK_POSTS.map((post, row) => (
+              <div key={post.title} className="flex items-center gap-3 rounded-xl border border-base-300 p-2.5">
                 <span className={`size-9 shrink-0 rounded-lg ${row === 0 ? 'bg-gradient-to-br from-primary to-gold' : 'bg-base-200'}`} />
-                <span className="flex-1 space-y-1.5">
-                  <span className="block h-2 w-3/4 rounded-full bg-ink/75" />
-                  <span className="block h-2 w-1/2 rounded-full bg-base-300" />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5">
+                    <span className="truncate text-xs font-bold text-ink">{post.title}</span>
+                    {post.draft && <span className="rounded bg-gold/20 px-1 text-[9px] font-semibold text-gold-dark">Draf</span>}
+                  </span>
+                  <span className="block truncate text-[10px] text-muted">{post.meta}</span>
                 </span>
               </div>
             ))

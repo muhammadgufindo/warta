@@ -117,15 +117,15 @@ export function RegisterForm({ turnstileSiteKey }: { turnstileSiteKey?: string }
         </p>
       </div>
 
+
+      {hint && !canSubmit && <div role="alert" className="alert alert-error alert-soft py-2.5 text-sm"><Icon name="alert" className="size-4 shrink-0" /><span>{hint}</span></div>}
+      <SubmitButton pending={pending} label="Buat akun" pendingLabel="Membuat akun…" className="w-full" />
       {turnstileSiteKey && (
         <div>
           <Turnstile siteKey={turnstileSiteKey} action="register" resetKey={state} onToken={setTurnstileToken} />
           <FieldError id="turnstile-error" messages={errors.turnstile_token} />
         </div>
       )}
-
-      {hint && !canSubmit && <div role="alert" className="alert alert-error alert-soft py-2.5 text-sm"><Icon name="alert" className="size-4 shrink-0" /><span>{hint}</span></div>}
-      <SubmitButton pending={pending} label="Buat akun" pendingLabel="Membuat akun…" className="w-full" />
     </form>
   );
 }

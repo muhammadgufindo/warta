@@ -56,15 +56,15 @@ export function ForgotPasswordForm({ turnstileSiteKey }: { turnstileSiteKey?: st
         <FieldError id="email-error" messages={errors.email} />
       </div>
 
+
+      {hint && <div role="alert" className="alert alert-error alert-soft py-2.5 text-sm"><Icon name="alert" className="size-4 shrink-0" /><span>{hint}</span></div>}
+      <SubmitButton pending={pending} label="Kirim tautan" pendingLabel="Mengirim…" className="w-full" />
       {turnstileSiteKey && (
         <div>
           <Turnstile siteKey={turnstileSiteKey} action="forgot" resetKey={state} onToken={(token) => { setTurnstileToken(token); if (token) setHint(null); }} />
           <FieldError id="turnstile-error" messages={errors.turnstile_token} />
         </div>
       )}
-
-      {hint && <div role="alert" className="alert alert-error alert-soft py-2.5 text-sm"><Icon name="alert" className="size-4 shrink-0" /><span>{hint}</span></div>}
-      <SubmitButton pending={pending} label="Kirim tautan" pendingLabel="Mengirim…" className="w-full" />
     </form>
   );
 }

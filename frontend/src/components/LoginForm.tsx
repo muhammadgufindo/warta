@@ -62,15 +62,15 @@ export function LoginForm({ turnstileSiteKey }: { turnstileSiteKey?: string }) {
           <FieldError id="password-error" messages={errors.password} />
         </div>
 
+
+        {hint && <div role="alert" className="alert alert-error alert-soft py-2.5 text-sm"><Icon name="alert" className="size-4 shrink-0" /><span>{hint}</span></div>}
+        <SubmitButton pending={pending} label="Masuk" pendingLabel="Memverifikasi…" className="w-full" />
         {turnstileSiteKey && (
           <div>
             <Turnstile siteKey={turnstileSiteKey} action="login" resetKey={state} onToken={(token) => { setTurnstileToken(token); if (token) setHint(null); }} />
             <FieldError id="turnstile-error" messages={errors.turnstile_token} />
           </div>
         )}
-
-        {hint && <div role="alert" className="alert alert-error alert-soft py-2.5 text-sm"><Icon name="alert" className="size-4 shrink-0" /><span>{hint}</span></div>}
-        <SubmitButton pending={pending} label="Masuk" pendingLabel="Memverifikasi…" className="w-full" />
       </form>
 
       {state.code === 'EMAIL_NOT_VERIFIED' && <ResendVerification email={state.values?.email ?? ''} message={state.message} />}

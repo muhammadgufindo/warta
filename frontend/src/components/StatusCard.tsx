@@ -48,10 +48,15 @@ export function StatusCard({ tone, title, children, action }: Props) {
         </div>
 
         <h1 className="mt-8 text-[1.75rem] font-bold leading-tight tracking-tight">{title}</h1>
-        <div role={tone === 'error' ? 'alert' : 'status'} className={`alert alert-soft mt-6 text-left text-[15px] leading-relaxed ${t.alert}`}>
-          <Icon name={t.icon} className="size-5 shrink-0" />
-          <span>{children}</span>
-        </div>
+        {tone === 'info' ? (
+          // The badge above already carries the icon; a second alert box would repeat it.
+          <p role="status" className="mt-4 text-[15px] leading-relaxed text-muted">{children}</p>
+        ) : (
+          <div role={tone === 'error' ? 'alert' : 'status'} className={`alert alert-soft mt-6 text-left text-[15px] leading-relaxed ${t.alert}`}>
+            <Icon name={t.icon} className="size-5 shrink-0" />
+            <span>{children}</span>
+          </div>
+        )}
         <div className="mt-10">{action}</div>
       </div>
     </main>
