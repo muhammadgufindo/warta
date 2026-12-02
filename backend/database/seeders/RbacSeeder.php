@@ -4,7 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Permission;
 use App\Models\Role;
-use App\Support\TokenSession;
+use App\Support\RoleAccess;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -81,8 +81,7 @@ class RbacSeeder extends Seeder
             DB::table('role_permission')->insertOrIgnore($grants);
         });
 
-        // Live sessions are brought in line with the database, so new grants or snapshot fields
-        // (such as the role name) apply after a deploy without a new login.
-        DB::table('users')->orderBy('id')->chunk(500, fn ($users) => TokenSession::refresh($users->pluck('id')->all()));
+        // Cached role grants are dropped, so new grants apply after a deploy without a new login.
+        RoleAccess::forget(...Role::query()->pluck('id')->all());
     }
 }

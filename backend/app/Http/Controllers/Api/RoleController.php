@@ -7,7 +7,7 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\Audit;
-use App\Support\TokenSession;
+use App\Support\RoleAccess;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -103,13 +103,12 @@ class RoleController extends Controller
             });
 
             // Signed-in users of this role get the new grants (and name) on their next request.
-            $sessions = TokenSession::refresh(User::query()->where('role_id', $model->id)->pluck('id')->all());
+            RoleAccess::forget($model->id);
             Audit::record('role', 'updated', target: ['type' => 'role', 'id' => $model->id], metadata: array_filter([
                 'role' => $model->code,
                 'added' => $added,
                 'removed' => $removed,
                 'renamed' => $renamed ?: null,
-                'sessionsRefreshed' => $sessions,
             ], fn ($value) => $value !== null));
         }
 
@@ -143,6 +142,7 @@ class RoleController extends Controller
             // users.role_id restricts deletes, so a user who got this role meanwhile blocks it here.
             return $inUse(User::query()->where('role_id', $model->id)->count());
         }
+        RoleAccess::forget($model->id);
         Audit::record('role', 'deleted', target: ['type' => 'role', 'id' => $model->id], metadata: ['role' => $model->code]);
 
         return response()->json(['message' => 'Role deleted.']);

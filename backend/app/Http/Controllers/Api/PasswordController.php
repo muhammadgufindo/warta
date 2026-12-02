@@ -7,7 +7,6 @@ use App\Mail\NoticeMail;
 use App\Models\User;
 use App\Support\Audit;
 use App\Support\PasswordReset;
-use App\Support\TokenSession;
 use App\Support\Turnstile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -57,7 +56,7 @@ class PasswordController extends Controller
         $user->save();
 
         // Anyone signed in with the old password is signed out.
-        TokenSession::revokeAll($user->id);
+        $user->tokens()->delete();
         Audit::record('authentication', 'password_reset_succeeded', target: ['type' => 'user', 'id' => $user->id], metadata: ['sessionsRevoked' => true], actorUserId: $user->id);
 
         (new NoticeMail(

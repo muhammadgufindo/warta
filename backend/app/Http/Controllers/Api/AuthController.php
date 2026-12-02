@@ -9,7 +9,6 @@ use App\Models\Role;
 use App\Models\User;
 use App\Support\Audit;
 use App\Support\EmailVerification;
-use App\Support\TokenSession;
 use App\Support\Turnstile;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -81,7 +80,7 @@ class AuthController extends Controller
             return response()->json(['message' => __('auth.unverified'), 'code' => 'EMAIL_NOT_VERIFIED'], 403);
         }
 
-        $session = TokenSession::issue($user);
+        $session = self::issueToken($user);
         Audit::record('authentication', 'login_succeeded', target: ['type' => 'user', 'id' => $user->id], actorUserId: $user->id);
 
         return response()->json(['data' => $session]);
@@ -105,7 +104,7 @@ class AuthController extends Controller
             $user->save();
         }
 
-        $session = TokenSession::issue($user);
+        $session = self::issueToken($user);
         Audit::record('authentication', 'email_verified', target: ['type' => 'user', 'id' => $user->id], metadata: ['signedIn' => true], actorUserId: $user->id);
 
         return response()->json(['message' => 'Email verified.', 'data' => $session]);
@@ -133,7 +132,7 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
-        TokenSession::revoke($request->user());
+        $request->user()->currentAccessToken()->delete();
         Audit::record('authentication', 'logout', target: ['type' => 'user', 'id' => $request->user()->id]);
 
         return response()->json(['message' => 'Logged out.']);
@@ -141,6 +140,27 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        return response()->json(['data' => $request->user()->toArray()]);
+        return response()->json(['data' => $request->user()->toAuthArray()]);
+    }
+
+    /**
+     * A Sanctum personal access token that expires after AUTH_TOKEN_TTL seconds.
+     *
+     * @return array{token: string, token_type: string, expires_in: int, user: array<string, mixed>}
+     */
+    private static function issueToken(User $user): array
+    {
+        $ttl = (int) config('warta.token_ttl');
+
+        // Sanctum never prunes on its own, so this user's expired tokens are removed here.
+        $user->tokens()->where('expires_at', '<', now())->delete();
+        $token = $user->createToken('web', ['*'], now()->addSeconds($ttl));
+
+        return [
+            'token' => $token->plainTextToken,
+            'token_type' => 'Bearer',
+            'expires_in' => $ttl,
+            'user' => $user->toAuthArray(),
+        ];
     }
 }

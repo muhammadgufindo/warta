@@ -5,7 +5,7 @@ Usage (local stack from compose.yaml with COMPOSE_PROFILES=local):
     python3 scripts/smoke_test.py http://127.0.0.1:8080 warta .env http://127.0.0.1:8025
 
 It registers, verifies (which signs in), and deletes a throwaway account, creates and deletes posts,
-counts SQL queries through the MariaDB general log, and inspects Redis keys. Takes ~2 minutes
+counts SQL queries through the MariaDB general log, and inspects the Sanctum token table. Takes ~2 minutes
 because it waits for the login rate-limit window once.
 """
 import json, os, re, urllib.parse, subprocess, sys, time, uuid, zlib, struct, urllib.request, urllib.error
@@ -66,6 +66,7 @@ env = dict(l.strip().split("=", 1) for l in open(ENVFILE) if "=" in l and not l.
 s, _ = req("GET", "/up"); check("health /up 200", s == 200, s)
 s, j = req("GET", "/api/posts"); check("posts without token -> 401 JSON", s == 401 and "message" in j, (s, j))
 s, j = req("GET", "/api/posts", token="x" * 43); check("invalid token -> 401", s == 401, s)
+s, j = req("GET", "/api/posts", token="1|warta_" + "x" * 40); check("forged id|token -> 401", s == 401, s)
 
 email = f"tester{int(time.time())}@warta.local"
 s, j = req("POST", "/api/register", {"name": "", "email": "bukan-email", "password": "abc", "password_confirmation": "xyz"})
@@ -103,7 +104,7 @@ check("verification email delivered (Mailpit)", tokens, "no email")
 check("email sent from noreply@anaverse.biz.id", msg and msg["From"]["Address"] == "noreply@anaverse.biz.id", msg and msg["From"])
 verify_token = tokens[-1] if tokens else "x"
 s, j = req("POST", "/api/email/verify", {"token": verify_token})
-check("verify email signs in -> 200 with token", s == 200 and len(j.get("data", {}).get("token", "")) == 43, (s, j))
+check("verify email signs in -> 200 with Sanctum token", s == 200 and re.fullmatch(r"\d+\|warta_\w{40,}", j.get("data", {}).get("token", "")), (s, j))
 tester = j.get("data", {}).get("token", "x")
 s, j = req("POST", "/api/email/verify", {"token": verify_token}); check("verify token single-use -> 422", s == 422, (s, j))
 print("... waiting 61s for the per-email login rate limit window", flush=True); time.sleep(61)
@@ -111,7 +112,7 @@ s, j = req("POST", "/api/login", {"email": email, "password": "Rahasia123"})
 check("verified user signs in with password (no admin approval)", s == 200, (s, j))
 
 s, j = req("POST", "/api/login", {"email": env["ADMIN_EMAIL"], "password": env["ADMIN_PASSWORD"]})
-check("admin login -> 200 token", s == 200 and len(j["data"]["token"]) == 43, (s, j))
+check("admin login -> 200 Sanctum token", s == 200 and re.fullmatch(r"\d+\|warta_\w{40,}", j["data"]["token"]), (s, j))
 admin = j["data"]["token"]
 s, j = req("POST", "/api/login", {"email": env["DEMO_EMAIL"], "password": env["DEMO_PASSWORD"]})
 check("demo login -> 200", s == 200, (s, j)); demo = j["data"]["token"]; demo_id = j["data"]["user"]["id"]
@@ -312,14 +313,16 @@ req("GET", "/api/posts", token=demo); req("GET", "/api/me", token=demo); time.sl
 after = compose("exec", "-T", "mariadb", "sh", "-c", "grep -c 'Execute' /tmp/q.log || true").strip()
 sql("SET GLOBAL general_log=0;")
 miss, hit = int(mid) - int(before), int(after) - int(mid)
-check(f"list cache miss uses 2 queries (got {miss})", miss == 2, miss)
-check(f"cache hit + /me use 0 queries (got {hit})", hit == 0, hit)
+# Sanctum: 2 queries per authenticated request (token by id, then the user); grants come from the
+# Redis role cache, and last_used_at is not written.
+check(f"list cache miss = 2 auth + 2 list queries (got {miss})", miss == 4, miss)
+check(f"cache hit + /me = 2 auth queries each (got {hit})", hit == 4, hit)
 
-keys = compose("exec", "-T", "redis", "sh", "-c", 'redis-cli -a "$REDIS_PASSWORD" --no-auth-warning --scan --pattern "warta:auth:session:*"')
-check("sessions stored by sha256 hash", keys and all(re.fullmatch(r"warta:auth:session:[0-9a-f]{64}", k) for k in keys.split()), keys[:200])
-check("raw token not in Redis keys", demo not in keys)
-ttl = compose("exec", "-T", "redis", "sh", "-c", f'redis-cli -a "$REDIS_PASSWORD" --no-auth-warning TTL {keys.split()[0]}').strip()
-check("session has TTL", int(ttl) > 0, ttl)
+rows = sql("select token, expires_at is not null, last_used_at is null from personal_access_tokens").split("\n")
+rows = [r.split("\t") for r in rows if r.strip()]
+check("Sanctum stores only sha256 token hashes", rows and all(re.fullmatch(r"[0-9a-f]{64}", r[0]) for r in rows), rows[:2])
+check("raw token not in the token table", demo.split("|", 1)[1] not in "".join(r[0] for r in rows))
+check("every token has expires_at, no last_used_at writes", all(r[1] == "1" and r[2] == "1" for r in rows), rows[:2])
 
 def inbox_link(address, subject_part, path):
     for _ in range(20):

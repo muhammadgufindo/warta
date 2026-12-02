@@ -24,8 +24,8 @@ Demo: https://warta.anaverse.biz.id · Log publik: https://warta.anaverse.biz.id
 
 ## Fitur
 
-- **Auth (token-based)**: `POST /api/register`, `POST /api/login` (mengembalikan token),
-  `POST /api/logout`.
+- **Auth (token-based, Laravel Sanctum)**: `POST /api/register`, `POST /api/login` (mengembalikan
+  token Sanctum), `POST /api/logout`.
 - **Navigasi**: sidebar dengan menu Dashboard, Post, Pengguna, Log aplikasi; tombol Tulis post ada
   di header halaman Post.
   Dashboard (`/dashboard`) berisi ringkasan (grafik 14 hari), post terbaru, dan draf saya; `/posts`
@@ -170,43 +170,28 @@ curl atau Postman.
 
 ## Keputusan teknis
 
-**Token di Redis, bukan Sanctum.** PDF *menyarankan* (tidak mewajibkan) Laravel Sanctum. Sanctum
-adalah paket yang bagus dan aman, tetapi untuk kebutuhan aplikasi ini ada beberapa kelemahan nyata:
+**Autentikasi dengan Laravel Sanctum.** Sesuai saran PDF, API memakai personal access token
+Sanctum (`auth:sanctum`). Konfigurasinya disesuaikan untuk aplikasi ini (`config/sanctum.php`):
 
-| | Sanctum (personal access token) | Token acak di Redis (dipakai di Warta) |
-| --- | --- | --- |
-| Query per request terautentikasi | Minimal 2 query (cari token di `personal_access_tokens`, lalu ambil user), plus **1 UPDATE** `last_used_at` setiap request | **0 query** database: satu `GET` ke Redis |
-| Role & permission | Perlu query tambahan atau cache buatan sendiri | Sudah ada di snapshot sesi Redis |
-| Kedaluwarsa token | Bawaannya **tidak pernah kedaluwarsa** (`expiration = null`); harus diatur dan dibersihkan terjadwal dengan `sanctum:prune-expired` | TTL bawaan Redis: token hilang sendiri, tanpa cron |
-| Pertumbuhan data | Tabel token terus membesar; setiap login menambah baris | Tidak ada tabel; key kedaluwarsa sendiri |
-| Cabut semua sesi user | `DELETE` baris token | Satu operasi atomik lewat set `auth:user:<id>` |
-| Dependency | Paket tambahan, migration, konfigurasi guard/stateful domain | Hanya guard bawaan Laravel (`Auth::viaRequest`) dan Redis yang memang sudah dipakai untuk cache dan rate limit |
-| Mode SPA cookie | Butuh konfigurasi CSRF, sesi, dan `stateful` domain | Tidak perlu: Next.js menjadi BFF dan menyimpan token di cookie `HttpOnly` |
-
-Cara kerjanya:
-
-1. Saat login, server membuat token **256-bit acak** (`random_bytes(32)`, base64url, 43 karakter).
-   Token ini tidak bermakna dan tidak bisa ditebak; tidak ada data di dalamnya seperti pada JWT.
-2. Redis menyimpan `auth:session:<sha256(token)>` berisi snapshot user (id, nama, email, role,
-   permission) dengan **TTL** (`AUTH_TOKEN_TTL`, default 24 jam). Yang disimpan adalah **hash**
-   token, sama seperti Sanctum, sehingga isi Redis yang bocor tidak bisa dipakai untuk masuk.
-3. Setiap request: guard membaca header `Authorization: Bearer`, menolak format yang salah tanpa
-   menyentuh Redis, lalu satu `GET` ke Redis. Tidak ada query database (terbukti di
-   `scripts/smoke_test.py`: daftar post dari cache dan `/api/me` = 0 query).
-4. Logout menghapus key; reset kata sandi atau penghapusan user mencabut **semua** sesi user itu
-   lewat set `auth:user:<id>`. Ganti role atau izin role menulis ulang snapshot di sesi yang aktif
-   (TTL tetap), jadi berlaku di request berikutnya tanpa login ulang.
+1. Login (atau membuka tautan verifikasi email) membuat token `<id>|warta_<acak>`. Tabel
+   `personal_access_tokens` hanya menyimpan **hash SHA-256**-nya, jadi isi database yang bocor tidak
+   bisa dipakai untuk masuk. Prefix `warta_` memudahkan secret scanner mengenali token yang bocor.
+2. Setiap token punya `expires_at` (`AUTH_TOKEN_TTL`, default 24 jam). Bawaan Sanctum adalah token
+   yang tidak pernah kedaluwarsa; di sini kedaluwarsa wajib, dan token kedaluwarsa milik user
+   dibersihkan setiap kali ia login, jadi tabel tidak terus membesar tanpa cron.
+3. Mode SPA cookie (`stateful`) dimatikan dan tidak ada guard fallback: browser tidak pernah
+   memanggil Laravel; server Next.js mengirim header `Authorization: Bearer`.
+4. `last_used_at` tidak ditulis (`last_used_at => false`), sehingga request terautentikasi tidak
+   memicu `UPDATE`. Setiap request = tepat 2 query (token berdasarkan id, lalu user), diverifikasi
+   lewat general log MariaDB di `scripts/smoke_test.py`.
+5. Role dan permission tidak disimpan di token. `User::hasPermission()` membaca grant role dari
+   cache Redis (`App\Support\RoleAccess`, dikosongkan setiap role atau grant berubah), jadi
+   perubahan di menu Role berlaku di request berikutnya tanpa login ulang dan tanpa query tambahan.
+6. Logout menghapus token yang dipakai; reset kata sandi dan hapus user menghapus semua token user.
 
 Kenapa bukan JWT: JWT tidak bisa dicabut sebelum kedaluwarsa tanpa daftar blokir (yang ujungnya
-butuh penyimpanan juga), dan isi payload-nya terbaca siapa pun. Token acak + Redis memberi
-pencabutan instan dengan biaya yang sama kecilnya.
-
-Konsekuensi yang sudah ditangani: Redis menjadi dependency wajib untuk autentikasi, sehingga
-Redis berjalan dengan AOF (`appendonly yes`) agar sesi bertahan saat restart, memakai
-`volatile-lru` agar hanya key ber-TTL yang bisa tergusur, dan bila Redis tidak bisa dihubungi API
-menjawab `503` (gagal tertutup), bukan meloloskan request. Sanctum tetap pilihan tepat bila
-aplikasi butuh token API jangka panjang dengan *abilities* yang dikelola pengguna sendiri
-(misalnya token untuk integrasi pihak ketiga).
+butuh penyimpanan juga), dan isi payload-nya terbaca siapa pun. Token Sanctum bisa dicabut seketika
+dengan menghapus barisnya.
 
 **Isi post sebagai HTML yang dibersihkan server.** Klien (editor maupun API) boleh mengirim HTML
 atau teks biasa; server membangun ulang dokumen dari nol hanya dengan tag yang diizinkan, sehingga
@@ -216,12 +201,13 @@ frontend aman merender `body` sebagai markup. Kutipan daftar disimpan terpisah s
 cookie `HttpOnly`, `SameSite=Lax`, `Secure`, dan semua panggilan ke Laravel dilakukan dari server
 Next.js. Tidak ada CORS terbuka dan token tidak bisa dicuri lewat XSS.
 
-**Redis untuk semua data sementara.** Sesi, rate limit (login, daftar, kirim ulang email, tulis
-post), token verifikasi email (sekali pakai lewat `GETDEL`), dan cache list/detail post. Cache
+**Redis untuk semua data sementara.** Rate limit (login, daftar, kirim ulang email, tulis post),
+token verifikasi email (sekali pakai lewat `GETDEL`), grant role, dan cache list/detail post. Cache
 diinvalidasi dengan menaikkan nomor versi (`INCR`), bukan `SCAN` + hapus.
 
 **Tanpa N+1.** `Model::shouldBeStrict()` aktif di luar produksi. List post = 2 query saat cache
-kosong (count + halaman dengan join penulis) dan 0 query saat cache terisi; diverifikasi lewat
+kosong (count + halaman dengan join penulis) dan 0 query saat cache terisi, di luar 2 query token
+Sanctum; diverifikasi lewat
 general log MariaDB di `scripts/smoke_test.py`. Halaman Pengguna memakai `withCount` (subquery).
 
 **UUIDv7 untuk semua primary key**, digenerate otomatis oleh Eloquent (`HasUuids`): ID tidak bisa
@@ -230,7 +216,7 @@ ditebak dari URL dan tetap berurutan waktu sehingga index rapat. Kolom memakai t
 **Arsitektur tanpa ceremony.** Controller → FormRequest/validasi → Policy → Model → Resource.
 Tidak ada repository/service layer; logika bersama kecil ada di `app/Support`.
 
-**Dependency minimal.** Backend hanya `laravel/framework` (Redis lewat ekstensi phpredis,
+**Dependency minimal.** Backend hanya `laravel/framework` dan `laravel/sanctum` (Redis lewat ekstensi phpredis,
 gambar lewat GD). Frontend hanya `next`, `react`, `react-dom`, `server-only`; tanpa axios,
 form library, zod, atau icon package.
 

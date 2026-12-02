@@ -21,7 +21,7 @@ Route::post('email/resend', [AuthController::class, 'resendVerification'])->midd
 Route::post('password/forgot', [PasswordController::class, 'forgot'])->middleware('throttle:resend');
 Route::post('password/reset', [PasswordController::class, 'reset'])->middleware('throttle:auth');
 
-Route::middleware(['auth:api', 'throttle:api'])->group(function () {
+Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::post('logout', [AuthController::class, 'logout']);
     Route::get('me', [AuthController::class, 'me']);
     Route::get('stats', StatsController::class);

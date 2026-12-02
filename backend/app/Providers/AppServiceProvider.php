@@ -2,13 +2,11 @@
 
 namespace App\Providers;
 
-use App\Support\SessionUser;
-use App\Support\TokenSession;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -27,10 +25,8 @@ class AppServiceProvider extends ServiceProvider
             throw new RuntimeException('AUTH_TOKEN_TTL must be at least 60 and POSTS_CACHE_TTL at least 1.');
         }
 
-        Auth::viaRequest('redis-token', fn (Request $request) => TokenSession::user($request->bearerToken()));
-
-        // Plain permission checks from the session snapshot, e.g. Gate::authorize('permission', 'users.view').
-        Gate::define('permission', fn (SessionUser $user, string $permission) => $user->hasPermission($permission));
+        // Plain permission checks from the cached role grants, e.g. Gate::authorize('permission', 'users.view').
+        Gate::define('permission', fn (User $user, string $permission) => $user->hasPermission($permission));
 
         RateLimiter::for('auth', function (Request $request) {
             $email = $request->input('email');

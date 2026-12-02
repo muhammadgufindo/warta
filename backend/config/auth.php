@@ -5,15 +5,14 @@ use App\Models\User;
 return [
 
     'defaults' => [
-        'guard' => 'api',
+        'guard' => 'sanctum',
         'passwords' => 'users',
     ],
 
-    // The api guard resolves users from opaque tokens stored in Redis.
-    // See App\Providers\AppServiceProvider and App\Support\TokenSession.
+    // Bearer tokens from Laravel Sanctum (personal_access_tokens); see config/sanctum.php.
     'guards' => [
-        'api' => [
-            'driver' => 'redis-token',
+        'sanctum' => [
+            'driver' => 'sanctum',
             'provider' => 'users',
         ],
     ],

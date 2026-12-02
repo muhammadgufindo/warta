@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\Role;
 use App\Models\User;
-use App\Support\TokenSession;
 use Illuminate\Database\Seeder;
 
 // Creates the admin account from ADMIN_* settings, or promotes an existing account with that email.
@@ -41,8 +40,6 @@ class AdminSeeder extends Seeder
             $user->role_id = $roleId;
             $user->email_verified_at ??= now();
             $user->save();
-            // Session snapshots carry the old permissions, so the user has to sign in again.
-            TokenSession::revokeAll($user->id);
         }
     }
 }

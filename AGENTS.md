@@ -19,8 +19,8 @@ harus punya alasan konkret.
 
 - Satu repository: `/backend` (Laravel) dan `/frontend` (Next.js App Router).
 - UI memakai komponen DaisyUI.
-- Auth token-based: `POST /api/register`, `POST /api/login` (mengembalikan token),
-  `POST /api/logout`.
+- Auth token-based dengan **Laravel Sanctum**: `POST /api/register`, `POST /api/login`
+  (mengembalikan token), `POST /api/logout`.
 - Post CRUD, semua wajib login: `GET /api/posts` (pagination server-side, 10 per
   halaman), `GET /api/posts/{id}`, `POST /api/posts`, `PUT /api/posts/{id}`,
   `DELETE /api/posts/{id}`. Path dipakai persis, tanpa prefix versi.
@@ -43,7 +43,7 @@ harus punya alasan konkret.
 │   ├── app/Mail                 NoticeMail (satu layout email transaksional)
 │   ├── app/Models               User, Role, Permission, Post
 │   ├── app/Policies             PostPolicy
-│   ├── app/Support              TokenSession, SessionUser, PostCache, PostImage,
+│   ├── app/Support              RoleAccess, PostCache, PostImage,
 │   │                            EmailVerification, Turnstile
 │   ├── database/migrations, database/seeders, lang/id, routes/api.php
 │   └── Dockerfile, docker/      php-fpm alpine + entrypoint
@@ -78,9 +78,9 @@ Jangan menambah folder atau layer tanpa kebutuhan nyata.
 
 ## Dependency
 
-- Backend hanya `laravel/framework` (+ `laravel/pint` dev). Redis lewat ekstensi
-  **phpredis**, gambar lewat **GD** (WebP). Dilarang menambah package pihak ketiga
-  (Sanctum, JWT, permission package, predis, image library, dsb.).
+- Backend hanya `laravel/framework` dan `laravel/sanctum` (+ `laravel/pint` dev). Redis lewat
+  ekstensi **phpredis**, gambar lewat **GD** (WebP). Dilarang menambah package pihak ketiga lain
+  (JWT, permission package, predis, image library, dsb.).
 - Frontend runtime hanya `next`, `react`, `react-dom`, `server-only`. Dev: TypeScript,
   Tailwind 4, `@tailwindcss/postcss`, DaisyUI 5, `@types/*`. Dilarang axios, SWR/React
   Query, form library, zod, state manager, date library, icon package, auth library.
@@ -88,7 +88,8 @@ Jangan menambah folder atau layer tanpa kebutuhan nyata.
 
 ## Database (MariaDB)
 
-- Source of truth data permanen: users, roles, permissions, role_permission, posts.
+- Source of truth data permanen: users, roles, permissions, role_permission, posts,
+  personal_access_tokens (Sanctum, `uuidMorphs`).
 - Semua primary key **UUIDv7** otomatis (`HasUuids`), kolom tipe `UUID` native. Insert
   massal wajib mengisi `Str::uuid7()` sendiri. Route memakai `whereUuid`.
 - List diurutkan `created_at DESC, id DESC` (ada index), bukan berdasarkan UUID.
@@ -99,30 +100,34 @@ Jangan menambah folder atau layer tanpa kebutuhan nyata.
 
 | Kebutuhan | Key (prefix `warta:`) | TTL |
 | --- | --- | --- |
-| Sesi token | `auth:session:<sha256(token)>` | `AUTH_TOKEN_TTL` |
-| Index sesi per user | `auth:user:<uuid>` (SET) | ikut sesi terbaru |
+| Grant role | cache `rbac:role:<uuid>` (kode, nama, permission) | tanpa TTL, dihapus `RoleAccess::forget` setiap role/grant berubah |
 | Token verifikasi email | `auth:verify:<sha256(token)>` | 24 jam, sekali pakai (`GETDEL`) |
 | Token reset kata sandi | `auth:reset:<sha256(token)>` + `auth:reset-user:<uuid>` | 60 menit, sekali pakai; permintaan baru membatalkan yang lama |
 | Rate limit | cache store Redis (`auth`, `api`, `writes`, `resend`) | window limiter |
 | Cache post | `cache:posts:v<ver>:page:<n>` / `item:<uuid>` | `POSTS_CACHE_TTL` |
 | Versi cache | `cache:posts:ver` (`INCR` setiap tulis) | tanpa TTL |
 
-- Tidak ada tabel `sessions`, `cache`, `jobs`, `personal_access_tokens`.
-- Kegagalan Redis tidak boleh menjadi authorization bypass (sesi → 401/503). Cache post
+- Tidak ada tabel `sessions`, `cache`, `jobs`.
+- Kegagalan Redis tidak boleh menjadi authorization bypass (cek permission → 503). Cache post
   boleh fallback ke MariaDB.
 
 ## Hindari N+1 (wajib)
 
 - `Model::shouldBeStrict(! production)` aktif.
 - List post: tepat 2 query saat cache miss (count + halaman dengan join penulis), 0 saat hit.
-- Request terautentikasi: 0 query untuk identitas/role/permission (snapshot Redis).
+- Request terautentikasi: tepat 2 query Sanctum (token berdasarkan id, lalu user); role dan
+  permission dari cache Redis (`RoleAccess`); `last_used_at` tidak ditulis (`sanctum.last_used_at=false`).
 - Hitungan relasi memakai `withCount` (subquery), bukan loop.
 - Verifikasi jumlah query (general log MariaDB / `LOG_QUERIES=true`) sebelum menyatakan selesai.
 
 ## Authentication dan akun
 
-- Token opaque `random_bytes(32)` base64url; Redis menyimpan hash SHA-256, bukan token.
-- Guard `Auth::viaRequest('redis-token')`; identitas berupa `SessionUser` (tanpa query).
+- **Laravel Sanctum** personal access token (`auth:sanctum`, guard bawaan `sanctum`). Token
+  `<id>|warta_<acak>`; tabel hanya menyimpan hash SHA-256. Tiap token punya `expires_at`
+  (`AUTH_TOKEN_TTL`); token kedaluwarsa milik user dibersihkan saat login. Mode SPA cookie
+  (`stateful`) dimatikan: Next.js server mengirim Bearer token.
+- `User` (Authenticatable + `HasApiTokens`): `hasPermission()` dan `toAuthArray()` membaca
+  `RoleAccess`, jadi perubahan role/grant berlaku di request berikutnya tanpa login ulang.
 - Daftar → akun `member` belum terverifikasi; email verifikasi dikirim **setelah response**
   (`NoticeMail::sendAfterResponse`). Membuka tautan verifikasi = verifikasi **dan** masuk
   (token diterbitkan). Verifikasi dijalankan JavaScript halaman, bukan GET mentah, agar
@@ -134,9 +139,8 @@ Jangan menambah folder atau layer tanpa kebutuhan nyata.
   memakai aturan kata sandi yang sama, mencabut semua sesi, lalu mengirim email pemberitahuan.
 - Cloudflare Turnstile di login, daftar, dan lupa kata sandi, diverifikasi di Laravel (`action` harus cocok).
   Nonaktif bila `TURNSTILE_SECRET_KEY` kosong (lokal/API testing).
-- Hapus user atau reset kata sandi → cabut semua sesi user (`TokenSession::revokeAll`).
-- Ganti role user atau izin role → snapshot sesi aktif ditulis ulang (`TokenSession::refresh`,
-  TTL tetap, `SET XX` agar sesi yang sudah logout tidak hidup lagi); tidak perlu login ulang.
+- Logout menghapus token yang dipakai (`currentAccessToken()->delete()`); hapus user atau reset
+  kata sandi menghapus semua token user (`tokens()->delete()`).
 - Kata sandi: min. 8, huruf besar + kecil, angka (`Password::min(8)->letters()->mixedCase()->numbers()`), maks. 72.
 - Field `role`, `user_id`, `email_verified_at` tidak pernah diterima dari client.
 
@@ -161,9 +165,9 @@ Tabel di atas adalah grant **default**. Dua menu di grup Sistem (butuh `roles.ma
   `role.created|updated|deleted` dan `user.role_changed`.
 - `Role::LOCKED`: Admin selalu memegang `roles.manage` (422 bila dicabut), dan tidak ada yang bisa
   mengganti role akunnya sendiri (403 `OWN_ROLE`), jadi selalu ada admin yang bisa masuk ke halaman ini.
-- Snapshot sesi menyimpan `role`, `role_name`, dan `permissions`; daftar user mengirim `role_name`.
+- `/api/me` dan login mengirim `role`, `role_name`, `permissions`; daftar user mengirim `role_name`.
 - `RbacSeeder` hanya menyisipkan role dan grant default yang **baru** (nama role yang diganti admin
-  tidak ditimpa), lalu menyegarkan semua sesi aktif, sehingga pilihan admin bertahan saat deploy.
+  tidak ditimpa), lalu mengosongkan cache `RoleAccess`, sehingga pilihan admin bertahan saat deploy.
 - Tidak ada permission untuk mengedit post orang lain, jadi tidak ada role yang bisa melakukannya (sesuai PDF).
 - Admin tidak dapat dihapus lewat halaman Pengguna (termasuk diri sendiri).
 - Seeder idempotent; akun admin dari `ADMIN_*`, akun demo dari `DEMO_*` (`SEED_DEMO=true`).

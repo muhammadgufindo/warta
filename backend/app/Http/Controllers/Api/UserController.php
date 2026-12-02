@@ -9,7 +9,6 @@ use App\Models\User;
 use App\Support\Audit;
 use App\Support\PostCache;
 use App\Support\PostImage;
-use App\Support\TokenSession;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -148,8 +147,8 @@ class UserController extends Controller
 
         if ($model->role !== $code) {
             User::query()->whereKey($model->id)->update(['role_id' => Role::query()->where('code', $code)->value('id'), 'updated_at' => now()]);
-            $sessions = TokenSession::refresh([$model->id]);
-            Audit::record('user', 'role_changed', target: ['type' => 'user', 'id' => $model->id], metadata: ['from' => $model->role, 'to' => $code, 'sessionsRefreshed' => $sessions]);
+            // Permissions are read from the role on every request, so the change applies at once.
+            Audit::record('user', 'role_changed', target: ['type' => 'user', 'id' => $model->id], metadata: ['from' => $model->role, 'to' => $code]);
         }
 
         return response()->json(['message' => 'Role updated.', 'data' => ['id' => $model->id, 'role' => $code]]);
@@ -175,13 +174,13 @@ class UserController extends Controller
         $images = DB::transaction(function () use ($model) {
             $images = DB::table('post_images')->join('posts', 'posts.id', '=', 'post_images.post_id')
                 ->where('posts.user_id', $model->id)->pluck('post_images.id')->all();
+            $model->tokens()->delete();
             User::query()->whereKey($model->id)->delete();
 
             return $images;
         });
 
         array_map(PostImage::delete(...), $images);
-        TokenSession::revokeAll($model->id);
         PostCache::flush();
         Audit::record('user', 'deleted', target: ['type' => 'user', 'id' => $model->id], metadata: ['imagesDeleted' => count($images), 'sessionsRevoked' => true]);
 
