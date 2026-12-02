@@ -168,6 +168,35 @@ check("user directory for members, without emails", s == 200 and j["meta"]["tota
 s, j = req("GET", "/api/admin/users?q=demo%40", token=admin)
 check("admin search by email", s == 200 and j["meta"]["total"] == 1 and j["data"][0]["email"].startswith("demo@"), j.get("meta"))
 
+# Role & izin: grants per role and role changes apply to live sessions without a new login.
+s, j = req("GET", "/api/admin/roles", token=demo); check("member -> roles 403", s == 403, s)
+s, j = req("GET", "/api/admin/roles", token=admin)
+roles = {r["code"]: r for r in j.get("data", {}).get("roles", [])}
+check("admin lists roles with grants and locks", s == 200 and "roles.manage" in roles["admin"]["permissions"] and roles["admin"]["locked"] == ["roles.manage"]
+      and "roles.manage" not in roles["member"]["permissions"] and roles["member"]["users_count"] >= 2, (s, j))
+member_role, admin_role = roles["member"], roles["admin"]
+s, j = req("PUT", f"/api/admin/roles/{admin_role['id']}", {"permissions": [p for p in admin_role["permissions"] if p != "roles.manage"]}, token=admin)
+check("admin role cannot lose roles.manage -> 422", s == 422 and "permissions" in j.get("errors", {}), (s, j))
+s, j = req("PUT", f"/api/admin/roles/{member_role['id']}", {"permissions": member_role["permissions"] + ["nope.code"]}, token=admin)
+check("unknown permission -> 422", s == 422, s)
+s, j = req("PUT", f"/api/admin/roles/{member_role['id']}", {"permissions": [p for p in member_role["permissions"] if p != "posts.create"]}, token=admin)
+check("admin removes posts.create from member -> 200", s == 200 and "posts.create" not in j["data"]["permissions"], (s, j))
+s, j = req("POST", "/api/posts", {"title": "Tanpa izin", "body": "x"}, token=tester)
+check("live member session loses posts.create -> 403", s == 403, (s, j))
+s, j = req("PUT", f"/api/admin/roles/{member_role['id']}", {"permissions": member_role["permissions"]}, token=admin)
+check("member grant restored", s == 200 and "posts.create" in j["data"]["permissions"], (s, j))
+s, j = req("PUT", f"/api/admin/users/{new_id}/role", {"role": "admin"}, token=demo); check("member cannot change roles -> 403", s == 403, s)
+s, j = req("PUT", f"/api/admin/users/{new_id}/role", {"role": "owner"}, token=admin); check("unknown role -> 422", s == 422, s)
+s, j = req("PUT", f"/api/admin/users/{new_id}/role", {"role": "admin"}, token=admin)
+check("admin promotes a user -> 200", s == 200 and j["data"]["role"] == "admin", (s, j))
+s, j = req("GET", "/api/me", token=tester)
+check("promoted session is admin without a new login", s == 200 and j["data"]["role"] == "admin" and "users.view" in j["data"]["permissions"], j)
+s, j = req("PUT", f"/api/admin/users/{new_id}/role", {"role": "member"}, token=admin); check("admin demotes the user back", s == 200, (s, j))
+s, j = req("GET", "/api/admin/users", token=tester); check("demoted session loses users.view -> 403", s == 403, s)
+self_id = req("GET", "/api/me", token=admin)[1]["data"]["id"]
+s, j = req("PUT", f"/api/admin/users/{self_id}/role", {"role": "member"}, token=admin)
+check("admin cannot change own role -> 403", s == 403 and j.get("code") == "OWN_ROLE", (s, j))
+
 s, j = req("GET", "/api/stats", token=admin)
 check("stats include totals and 14 daily buckets", s == 200 and j["data"]["posts_total"] >= 14 and j["data"]["users_total"] >= 3 and len(j["data"]["posts_daily"]) == 14 and sum(d["count"] for d in j["data"]["posts_daily"]) >= 2, j)
 s, j = req("GET", "/api/stats", token=tester)
@@ -332,7 +361,7 @@ for event in ["audit.authentication.user_registered", "audit.authentication.logi
               "audit.authentication.login_throttled", "audit.authentication.email_verified", "audit.authentication.logout",
               "audit.authentication.password_reset_requested", "audit.authentication.password_reset_succeeded",
               "audit.authorization.permission_denied", "audit.post.created", "audit.post.updated", "audit.post.deleted",
-              "audit.user.deleted", "email.delivery.succeeded", "media.image.stored", "startup.dependency.connected"]:
+              "audit.user.deleted", "audit.user.role_changed", "audit.role.permissions_updated", "email.delivery.succeeded", "media.image.stored", "startup.dependency.connected"]:
     check(f"log has {event}", event in csv_api, "missing")
 check("logs never contain the raw test email", email not in csv_api and email.split("@")[0] not in csv_api)
 check("failed login logged with accountRef only", re.search(r"login_failed.*accountRef", csv_api) is not None)

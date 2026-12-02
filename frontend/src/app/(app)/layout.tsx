@@ -5,8 +5,8 @@ import { NavGroup } from '@/components/NavLinks';
 import { Wordmark } from '@/components/Wordmark';
 import { logout } from '@/lib/actions';
 import { getMeOrNull } from '@/lib/me';
+import { ROLE_LABELS } from '@/lib/permissions';
 
-const roleLabels: Record<string, string> = { admin: 'Admin', member: 'Member' };
 
 // App shell, Safarana style: a deep-primary sidebar (brand, write button, menu groups, theme, account)
 // beside a cream workspace.
@@ -59,7 +59,13 @@ export default async function AppLayout({ children, modal }: { children: React.R
                   ]}
                 />
               )}
-              <NavGroup label="Sistem" links={[{ href: '/logs', label: 'Log aplikasi', icon: 'chart', exact: false }]} />
+              <NavGroup
+                label="Sistem"
+                links={[
+                  ...(user?.permissions.includes('roles.manage') ? [{ href: '/roles', label: 'Role & izin', icon: 'shield' as const, exact: false }] : []),
+                  { href: '/logs', label: 'Log aplikasi', icon: 'chart', exact: false },
+                ]}
+              />
             </nav>
 
             <div className="mt-auto space-y-3 border-t border-white/10 pt-4">
@@ -70,7 +76,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-white">{user.name}</p>
-                    <p className="truncate text-xs text-white/60">{roleLabels[user.role] ?? user.role} · {user.email}</p>
+                    <p className="truncate text-xs text-white/60">{ROLE_LABELS[user.role] ?? user.role} · {user.email}</p>
                   </div>
                   <form action={logout}>
                     <button type="submit" className="btn btn-ghost btn-sm btn-square text-white/60 hover:bg-error hover:text-white" aria-label="Keluar" title="Keluar">

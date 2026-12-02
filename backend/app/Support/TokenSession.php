@@ -27,15 +27,7 @@ final class TokenSession
      */
     public static function issue(User $user): array
     {
-        // One query for the role code and every permission of that role.
-        $rows = DB::table('roles')
-            ->leftJoin('role_permission', 'role_permission.role_id', '=', 'roles.id')
-            ->leftJoin('permissions', 'permissions.id', '=', 'role_permission.permission_id')
-            ->where('roles.id', $user->role_id)
-            ->orderBy('permissions.code')
-            ->get(['roles.code as role', 'permissions.code as permission']);
-
-        $role = $rows->first()?->role ?? throw new RuntimeException('User role does not exist.');
+        $access = self::access([$user->role_id])[$user->role_id] ?? throw new RuntimeException('User role does not exist.');
 
         $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $tokenHash = hash('sha256', $token);
@@ -46,8 +38,8 @@ final class TokenSession
             'user_id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
-            'role' => $role,
-            'permissions' => $rows->pluck('permission')->filter()->values()->all(),
+            'role' => $access['role'],
+            'permissions' => $access['permissions'],
             'issued_at' => $issuedAt->toIso8601String(),
             'expires_at' => $issuedAt->addSeconds($ttl)->toIso8601String(),
         ];
@@ -97,7 +89,7 @@ final class TokenSession
     }
 
     /**
-     * Revokes every session of a user, e.g. after their role changes.
+     * Revokes every session of a user, e.g. after a password reset or deletion.
      */
     public static function revokeAll(string $userId): void
     {
@@ -105,6 +97,64 @@ final class TokenSession
         $keys = array_map(fn (string $hash) => self::SESSION_KEY.$hash, $tokenHashes);
 
         Redis::del(self::USER_INDEX_KEY.$userId, ...$keys);
+    }
+
+    /**
+     * Rewrites the role and permissions in every live session of these users, keeping each
+     * session's expiry, so a role or grant change applies on the next request without a new login.
+     *
+     * @param  list<string>  $userIds
+     * @return int Number of sessions updated.
+     */
+    public static function refresh(array $userIds): int
+    {
+        $updated = 0;
+
+        foreach (array_chunk($userIds, 500) as $chunk) {
+            $roleOf = DB::table('users')->whereIn('id', $chunk)->pluck('role_id', 'id');
+            $access = self::access($roleOf->unique()->values()->all());
+
+            foreach ($roleOf as $userId => $roleId) {
+                foreach (Redis::sMembers(self::USER_INDEX_KEY.$userId) ?: [] as $tokenHash) {
+                    $key = self::SESSION_KEY.$tokenHash;
+                    $payload = Redis::get($key);
+                    $ttl = (int) Redis::ttl($key);
+                    $snapshot = is_string($payload) ? json_decode($payload, true) : null;
+
+                    if (! is_array($snapshot) || $ttl <= 0 || ! isset($access[$roleId])) {
+                        continue;
+                    }
+
+                    $snapshot = [...$snapshot, ...$access[$roleId]];
+                    // XX: a session revoked meanwhile (logout) is not brought back.
+                    Redis::set($key, json_encode($snapshot, JSON_THROW_ON_ERROR), 'EX', $ttl, 'XX');
+                    $updated++;
+                }
+            }
+        }
+
+        return $updated;
+    }
+
+    /**
+     * One query for the code and the permissions of each role.
+     *
+     * @param  list<string>  $roleIds
+     * @return array<string, array{role: string, permissions: list<string>}>
+     */
+    private static function access(array $roleIds): array
+    {
+        $rows = DB::table('roles')
+            ->leftJoin('role_permission', 'role_permission.role_id', '=', 'roles.id')
+            ->leftJoin('permissions', 'permissions.id', '=', 'role_permission.permission_id')
+            ->whereIn('roles.id', $roleIds)
+            ->orderBy('permissions.code')
+            ->get(['roles.id', 'roles.code as role', 'permissions.code as permission']);
+
+        return $rows->groupBy('id')->map(fn ($group) => [
+            'role' => $group->first()->role,
+            'permissions' => $group->pluck('permission')->filter()->values()->all(),
+        ])->all();
     }
 
     /**

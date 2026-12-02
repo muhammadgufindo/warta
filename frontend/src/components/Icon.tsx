@@ -33,6 +33,7 @@ const paths = {
   undo: 'M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
   redo: 'M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3',
   refresh: 'M20 12a8 8 0 1 1-2.34-5.66L20 8.6M20 3.5v5.1h-5.1',
+  shield: 'M12 3l7 3v5.5c0 4.3-3 7.9-7 9.5-4-1.6-7-5.2-7-9.5V6zM9 12l2 2 4-4',
   eraser: 'M8 20h12M5 15l8-8 6 6-5 5H8z',
   heading: 'M6 4v16M18 4v16M6 12h12',
 } as const;

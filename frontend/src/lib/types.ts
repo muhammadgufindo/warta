@@ -76,5 +76,17 @@ export type AdminUser = {
   posts_count: number;
   created_at: string;
   email_verified_at: string | null;
-  can: { delete: boolean };
+  can: { delete: boolean; change_role: boolean };
 };
+
+export type Role = {
+  id: string;
+  code: string;
+  name: string;
+  users_count: number;
+  permissions: string[];
+  // Grants this role must keep; the API rejects a save without them.
+  locked: string[];
+};
+
+export type RolesPayload = { roles: Role[]; permissions: { code: string; name: string }[] };

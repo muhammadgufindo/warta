@@ -134,7 +134,9 @@ Jangan menambah folder atau layer tanpa kebutuhan nyata.
   memakai aturan kata sandi yang sama, mencabut semua sesi, lalu mengirim email pemberitahuan.
 - Cloudflare Turnstile di login, daftar, dan lupa kata sandi, diverifikasi di Laravel (`action` harus cocok).
   Nonaktif bila `TURNSTILE_SECRET_KEY` kosong (lokal/API testing).
-- Hapus user atau ubah role → cabut semua sesi user (`TokenSession::revokeAll`).
+- Hapus user atau reset kata sandi → cabut semua sesi user (`TokenSession::revokeAll`).
+- Ganti role user atau izin role → snapshot sesi aktif ditulis ulang (`TokenSession::refresh`,
+  TTL tetap, `SET XX` agar sesi yang sudah logout tidak hidup lagi); tidak perlu login ulang.
 - Kata sandi: min. 8, huruf besar + kecil, angka (`Password::min(8)->letters()->mixedCase()->numbers()`), maks. 72.
 - Field `role`, `user_id`, `email_verified_at` tidak pernah diterima dari client.
 
@@ -145,8 +147,17 @@ Jangan menambah folder atau layer tanpa kebutuhan nyata.
 | `posts.view`, `posts.create`, `posts.update.own`, `posts.delete.own` | ✓ | ✓ |
 | `posts.delete.any` (moderasi) | | ✓ |
 | `users.view`, `users.delete` | | ✓ |
+| `roles.manage` (halaman Role & izin, ganti role user) | | ✓ |
 
-- Tidak ada role yang boleh mengedit post orang lain (sesuai PDF).
+Tabel di atas adalah grant **default**. Admin mengubahnya di halaman **Role & izin** (`/roles`):
+- `GET /api/admin/roles`, `PUT /api/admin/roles/{id}` (`permissions: [kode]`), `PUT
+  /api/admin/users/{id}/role` (`role: kode`), semuanya butuh `roles.manage`; audit
+  `role.permissions_updated` dan `user.role_changed`.
+- `Role::LOCKED`: Admin selalu memegang `roles.manage` (422 bila dicabut), dan tidak ada yang bisa
+  mengganti role akunnya sendiri (403 `OWN_ROLE`), jadi selalu ada admin yang bisa masuk ke halaman ini.
+- `RbacSeeder` hanya menambah grant default untuk role/permission yang **baru**, sehingga pilihan
+  admin bertahan saat deploy; permission baru langsung masuk ke sesi user yang sedang login.
+- Tidak ada permission untuk mengedit post orang lain, jadi tidak ada role yang bisa melakukannya (sesuai PDF).
 - Admin tidak dapat dihapus lewat halaman Pengguna (termasuk diri sendiri).
 - Seeder idempotent; akun admin dari `ADMIN_*`, akun demo dari `DEMO_*` (`SEED_DEMO=true`).
 - Menyembunyikan menu bukan pengganti authorization backend.
@@ -195,7 +206,7 @@ timeline per adegan (masuk/daftar/lupa sandi) menentukan kapan tiap elemen muncu
 - Interaksi terlihat: tombol primary menggelap + naik 1 px, link bergaris bawah yang menebal,
   baris daftar ter-highlight. Gerak halus `animate-rise` dimatikan saat reduced motion.
 - Skip link di setiap shell; tombol menu ponsel adalah `<button>`; sidebar ramping (tanpa tombol aksi; Tulis post ada di
-  header halaman Post), grup Menu (Dashboard, Post, Pengguna) dan Sistem (Log), baris akun di bawah; konten selebar layar. Turnstile `interaction-only`: kotaknya
+  header halaman Post), grup Menu (Dashboard, Post, Pengguna) dan Sistem (Role & izin bila punya `roles.manage`, Log), baris akun di bawah; konten selebar layar. Turnstile `interaction-only`: kotaknya
   hanya tampil bila Cloudflare meminta klik.
 - Daftar data memakai komponen `DataTable` (kartu, `ListToolbar`, kepala tabel, empty state,
   `Pagination`); halaman hanya menulis barisnya. Cari + filter di URL (server-side), menu aksi per

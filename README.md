@@ -45,8 +45,8 @@ Demo: https://warta.anaverse.biz.id · Log publik: https://warta.anaverse.biz.id
   `localStorage` saat mengetik dan ditawarkan untuk dipulihkan saat form dibuka lagi. Hapus selalu
   lewat dialog konfirmasi.
 - **Akun baru**: daftar → klik tautan verifikasi di email → langsung masuk. Semua user bisa melihat
-  direktori pengguna (`GET /api/users`, tanpa email); admin juga melihat email/status dan bisa
-  menghapus pengguna beserta post-nya.
+  direktori pengguna (`GET /api/users`, tanpa email); admin juga melihat email/status, bisa
+  mengganti role, dan menghapus pengguna beserta post-nya.
 - **Editor teks kaya** buatan sendiri (tanpa TinyMCE/library): judul, tebal, miring, garis bawah,
   coret, daftar, kutipan, kode, tautan, undo/redo. Server membangun ulang HTML dengan allowlist
   ketat (`App\Support\PostBody`, DOM bawaan PHP): tag/atribut lain dan tautan non-http(s) dibuang.
@@ -54,7 +54,8 @@ Demo: https://warta.anaverse.biz.id · Log publik: https://warta.anaverse.biz.id
   email) mengirim tautan sekali pakai (60 menit); `POST /api/password/reset` menyimpan kata sandi
   baru, mencabut semua sesi, dan mengirim email pemberitahuan.
 - **Cloudflare Turnstile** di login, daftar, dan lupa kata sandi (aktif bila kunci diisi).
-- **RBAC**: role `member` dan `admin` dengan permission eksplisit.
+- **RBAC**: role `member` dan `admin` dengan permission eksplisit, dikelola admin di halaman
+  **Role & izin** (centang izin per role, ganti role pengguna); perubahan langsung berlaku tanpa login ulang.
 - **Log**: JSON satu baris per record ke stdout dan file harian (format Gazpro), termasuk audit
   trail (login, reset sandi, CRUD post, hapus user, permission ditolak, rate limit), status email,
   upload gambar, dan cek koneksi saat start. Halaman publik `/logs`: ringkasan, cari, filter,
@@ -190,8 +191,9 @@ Cara kerjanya:
 3. Setiap request: guard membaca header `Authorization: Bearer`, menolak format yang salah tanpa
    menyentuh Redis, lalu satu `GET` ke Redis. Tidak ada query database (terbukti di
    `scripts/smoke_test.py`: daftar post dari cache dan `/api/me` = 0 query).
-4. Logout menghapus key; reset kata sandi, perubahan role, atau penghapusan user mencabut
-   **semua** sesi user itu lewat set `auth:user:<id>`.
+4. Logout menghapus key; reset kata sandi atau penghapusan user mencabut **semua** sesi user itu
+   lewat set `auth:user:<id>`. Ganti role atau izin role menulis ulang snapshot di sesi yang aktif
+   (TTL tetap), jadi berlaku di request berikutnya tanpa login ulang.
 
 Kenapa bukan JWT: JWT tidak bisa dicabut sebelum kedaluwarsa tanpa daftar blokir (yang ujungnya
 butuh penyimpanan juga), dan isi payload-nya terbaca siapa pun. Token acak + Redis memberi

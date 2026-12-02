@@ -15,9 +15,10 @@ use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 // Registered accounts: a public directory for every signed-in user, plus the admin view (email,
-// status) and deletion.
+// status), role changes, and deletion.
 class UserController extends Controller
 {
     // Directory for any signed-in user: names, roles, post counts, and join dates; never emails.
@@ -96,6 +97,7 @@ class UserController extends Controller
         /** @var LengthAwarePaginator $page */
         $page = $query->paginate((int) config('warta.posts_per_page'), page: (int) ($validated['page'] ?? 1));
         $currentUserId = $request->user()->id;
+        $canChangeRoles = $request->user()->hasPermission(Permission::ROLES_MANAGE);
 
         return response()->json([
             'data' => array_map(fn (User $user) => [
@@ -109,6 +111,8 @@ class UserController extends Controller
                 'email_verified_at' => $user->email_verified_at?->toIso8601String(),
                 'can' => [
                     'delete' => $user->role !== Role::ADMIN && $user->id !== $currentUserId,
+                    // Nobody changes their own role, so there is always at least one admin.
+                    'change_role' => $canChangeRoles && $user->id !== $currentUserId,
                 ],
             ], $page->items()),
             'meta' => [
@@ -121,6 +125,32 @@ class UserController extends Controller
                 'status' => $status,
             ],
         ]);
+    }
+
+    public function updateRole(Request $request, string $user): JsonResponse
+    {
+        Gate::authorize('permission', Permission::ROLES_MANAGE);
+
+        $model = User::query()
+            ->join('roles', 'roles.id', '=', 'users.role_id')
+            ->select(['users.id', 'users.role_id', 'roles.code as role'])
+            ->where('users.id', $user)
+            ->first() ?? abort(404);
+        $code = $request->validate(['role' => ['required', 'string', Rule::exists('roles', 'code')]])['role'];
+
+        if ($model->id === $request->user()->id) {
+            Audit::record('user', 'role_changed', Audit::DENIED, ['type' => 'user', 'id' => $model->id], ['reason' => 'own_account']);
+
+            return response()->json(['message' => __('auth.own_role'), 'code' => 'OWN_ROLE'], 403);
+        }
+
+        if ($model->role !== $code) {
+            User::query()->whereKey($model->id)->update(['role_id' => Role::query()->where('code', $code)->value('id'), 'updated_at' => now()]);
+            $sessions = TokenSession::refresh([$model->id]);
+            Audit::record('user', 'role_changed', target: ['type' => 'user', 'id' => $model->id], metadata: ['from' => $model->role, 'to' => $code, 'sessionsRefreshed' => $sessions]);
+        }
+
+        return response()->json(['message' => 'Role updated.', 'data' => ['id' => $model->id, 'role' => $code]]);
     }
 
     public function destroy(Request $request, string $user): JsonResponse

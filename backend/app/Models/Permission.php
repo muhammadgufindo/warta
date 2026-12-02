@@ -24,5 +24,8 @@ class Permission extends Model
 
     public const USERS_DELETE = 'users.delete';
 
+    // Edit the grants of each role and change a user's role.
+    public const ROLES_MANAGE = 'roles.manage';
+
     protected $fillable = ['code', 'name'];
 }

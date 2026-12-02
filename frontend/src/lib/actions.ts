@@ -194,6 +194,30 @@ export async function deletePost(id: string, _state: FormState, _formData: FormD
   redirect('/posts?status=deleted');
 }
 
+// Saving grants can change what the current admin may do, so the whole shell is revalidated.
+export async function updateRolePermissions(id: string, _state: FormState, formData: FormData): Promise<FormState> {
+  const permissions = formData.getAll('permissions').filter((value): value is string => typeof value === 'string');
+  const result = await api(`/api/admin/roles/${id}`, { method: 'PUT', body: { permissions } });
+  if (!result.ok) {
+    return fail(result, {});
+  }
+
+  revalidatePath('/', 'layout');
+  return { success: 'Izin role sudah disimpan dan langsung berlaku.' };
+}
+
+export async function changeUserRole(id: string, _state: FormState, formData: FormData): Promise<FormState> {
+  const role = text(formData, 'role');
+  const result = await api(`/api/admin/users/${id}/role`, { method: 'PUT', body: { role } });
+  if (!result.ok) {
+    return fail(result, { role });
+  }
+
+  revalidatePath('/users');
+  revalidatePath('/roles');
+  return { success: 'Role pengguna sudah diubah.' };
+}
+
 export async function deleteUser(id: string, _state: FormState, _formData: FormData): Promise<FormState> {
   const result = await api(`/api/admin/users/${id}`, { method: 'DELETE' });
   if (!result.ok) {

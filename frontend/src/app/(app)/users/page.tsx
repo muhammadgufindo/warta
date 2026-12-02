@@ -3,10 +3,11 @@ import { DataTable } from '@/components/DataTable';
 import { ListToolbar } from '@/components/ListToolbar';
 import { Avatar, PageTitle } from '@/components/TableBits';
 import { UserActions } from '@/components/UserActions';
-import { apiOrFail } from '@/lib/api';
+import { api, apiOrFail } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { getMe } from '@/lib/me';
-import type { AdminUser, DirectoryUser, PaginationMeta } from '@/lib/types';
+import { ROLE_LABELS } from '@/lib/permissions';
+import type { AdminUser, DirectoryUser, PaginationMeta, RolesPayload } from '@/lib/types';
 
 export const metadata: Metadata = { title: 'Pengguna' };
 
@@ -17,15 +18,20 @@ const STATUS = {
   active: { label: 'Aktif', badge: 'badge-success' },
 } as const;
 
-async function UsersTable({ params, isAdmin }: { params: Search; isAdmin: boolean }) {
+async function UsersTable({ params, isAdmin, canManageRoles }: { params: Search; isAdmin: boolean; canManageRoles: boolean }) {
   const page = params.page && /^[1-9]\d{0,4}$/.test(params.page) ? Number(params.page) : 1;
   const query = new URLSearchParams({ page: String(page) });
   if (params.q) query.set('q', params.q.slice(0, 100));
   if (isAdmin && (params.state === 'active' || params.state === 'unverified')) query.set('status', params.state);
 
-  const result = isAdmin
-    ? await apiOrFail<{ data: AdminUser[]; meta: PaginationMeta }>(`/api/admin/users?${query.toString()}`)
-    : await apiOrFail<{ data: DirectoryUser[]; meta: PaginationMeta }>(`/api/users?${query.toString()}`);
+  const [result, rolesResult] = await Promise.all([
+    isAdmin
+      ? apiOrFail<{ data: AdminUser[]; meta: PaginationMeta }>(`/api/admin/users?${query.toString()}`)
+      : apiOrFail<{ data: DirectoryUser[]; meta: PaginationMeta }>(`/api/users?${query.toString()}`),
+    // Choices for the role dialog; without them the Role button is simply not shown.
+    canManageRoles ? api<{ data: RolesPayload }>('/api/admin/roles') : null,
+  ]);
+  const roles = rolesResult?.ok ? rolesResult.body.data.roles.map(({ code, name }) => ({ code, name })) : [];
   const users = result.data as (AdminUser | DirectoryUser)[];
   const linkQuery = new URLSearchParams();
   if (params.q) linkQuery.set('q', params.q);
@@ -63,7 +69,7 @@ async function UsersTable({ params, isAdmin }: { params: Search; isAdmin: boolea
             </span>
           </td>
           <td className="hidden sm:table-cell">
-            <span className={`badge badge-sm badge-soft ${user.role === 'admin' ? 'badge-accent' : 'badge-neutral'}`}>{user.role === 'admin' ? 'Admin' : 'Member'}</span>
+            <span className={`badge badge-sm badge-soft ${user.role === 'admin' ? 'badge-accent' : 'badge-neutral'}`}>{ROLE_LABELS[user.role] ?? user.role}</span>
           </td>
           {isAdmin && 'status' in user && (
             <td className="hidden md:table-cell">
@@ -74,7 +80,7 @@ async function UsersTable({ params, isAdmin }: { params: Search; isAdmin: boolea
           <td className="hidden whitespace-nowrap text-sm text-muted lg:table-cell">{formatDate(user.created_at)}</td>
           {isAdmin && 'can' in user && (
             <td className="text-right">
-              <UserActions user={user} />
+              <UserActions user={user} roles={roles} />
             </td>
           )}
         </tr>
@@ -86,11 +92,12 @@ async function UsersTable({ params, isAdmin }: { params: Search; isAdmin: boolea
 export default async function UsersPage({ searchParams }: { searchParams: Promise<Search> }) {
   const [params, me] = await Promise.all([searchParams, getMe()]);
   const isAdmin = me.permissions.includes('users.view');
+  const canManageRoles = me.permissions.includes('roles.manage');
 
   return (
     <section className="space-y-6">
-      <PageTitle title="Pengguna" subtitle={isAdmin ? 'Kelola akun: lihat status verifikasi dan hapus pengguna.' : 'Penulis yang sudah bergabung di Warta.'} />
-      <UsersTable params={params} isAdmin={isAdmin} />
+      <PageTitle title="Pengguna" subtitle={isAdmin ? `Kelola akun: lihat status verifikasi${canManageRoles ? ', ganti role,' : ''} dan hapus pengguna.` : 'Penulis yang sudah bergabung di Warta.'} />
+      <UsersTable params={params} isAdmin={isAdmin} canManageRoles={canManageRoles} />
     </section>
   );
 }

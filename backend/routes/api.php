@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\PasswordController;
 use App\Http\Controllers\Api\PostController;
+use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\StatsController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
@@ -35,7 +36,10 @@ Route::middleware(['auth:api', 'throttle:api'])->group(function () {
         Route::delete('posts/{post}', [PostController::class, 'destroy'])->whereUuid('post');
 
         Route::delete('admin/users/{user}', [UserController::class, 'destroy'])->whereUuid('user');
+        Route::put('admin/users/{user}/role', [UserController::class, 'updateRole'])->whereUuid('user');
+        Route::put('admin/roles/{role}', [RoleController::class, 'update'])->whereUuid('role');
     });
 
     Route::get('admin/users', [UserController::class, 'index']);
+    Route::get('admin/roles', [RoleController::class, 'index']);
 });
