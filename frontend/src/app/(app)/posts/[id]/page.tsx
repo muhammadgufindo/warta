@@ -39,7 +39,7 @@ export default async function PostPage({ params, searchParams }: Props) {
   const draft = post.status === 'draft';
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm text-muted">
           <Link href="/posts" className="link-warta inline-flex shrink-0 items-center gap-1 py-1">
@@ -70,7 +70,7 @@ export default async function PostPage({ params, searchParams }: Props) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <article className="animate-rise -mx-4 min-w-0 overflow-hidden border-y border-base-300 bg-base-100 sm:mx-0 sm:rounded-box sm:border-x">
           <header className="space-y-5 px-5 pb-6 pt-7 sm:px-10 sm:pt-10">
             <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
