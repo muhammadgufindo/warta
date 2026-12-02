@@ -184,13 +184,12 @@ timeline per adegan (masuk/daftar/lupa sandi) menentukan kapan tiap elemen muncu
 - **Light mode saja** (`data-theme="warta"`, `color-scheme: light`); tidak ada tema gelap.
 - Font: **Plus Jakarta Sans** via `next/font` untuk seluruh UI (tanpa serif).
 - Warna dari sistem tema **Safarana** (`~/safarana`): token `--theme-*` (primary, primary-deep,
-  accent, bg, muted, border) di `globals.css`, 11 preset `[data-palette]` (default `safarana`
-  hijau #145143 + emas #BE945D, latar krem #F7F4EE). DaisyUI dan utility (`brand`, `gold`, `lilac`
+  accent, bg, muted, border) di `:root` `globals.css`, satu tema tetap: hijau #145143 + emas
+  #BE945D, latar krem #F7F4EE. DaisyUI dan utility (`brand`, `gold`, `lilac`
   = latar, `muted`, `ink`) membaca token itu. Jangan menulis hex baru di komponen, dan jangan
   memakai `text-base-content/xx` untuk teks; pakai `text-muted`.
-- Pemilih tema di sidebar (`ThemePicker`) menyimpan pilihan di `localStorage` (`warta:palette`);
-  skrip kecil di `<head>` memasangnya sebelum paint. Status (success/warning/error/info) memakai
-  warna semantik Safarana, bukan warna brand.
+- Tema tidak bisa diganti pengguna (tidak ada pemilih tema). Status (success/warning/error/info)
+  memakai warna semantik Safarana, bukan warna brand.
 - Sidebar gelap ala Safarana (`.sidebar-surface`, `.sidebar-link` dengan garis aksen pada menu
   aktif), tombol Masuk tamu `btn-gold`. Input putih dengan border hangat, cincin primary saat fokus.
 - Interaksi terlihat: tombol primary menggelap + naik 1 px, link bergaris bawah yang menebal,

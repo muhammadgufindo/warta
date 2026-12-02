@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { DrawerClose, DrawerToggle } from '@/components/DrawerToggle';
 import { Icon } from '@/components/Icon';
 import { NavGroup } from '@/components/NavLinks';
-import { ThemePicker } from '@/components/ThemePicker';
 import { Wordmark } from '@/components/Wordmark';
 import { logout } from '@/lib/actions';
 import { getMeOrNull } from '@/lib/me';
@@ -64,7 +63,6 @@ export default async function AppLayout({ children, modal }: { children: React.R
             </nav>
 
             <div className="mt-auto space-y-3 border-t border-white/10 pt-4">
-              <ThemePicker />
               {user ? (
                 <div className="flex items-center gap-3 rounded-xl bg-white/[0.06] p-2.5">
                   <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gold-light text-sm font-semibold text-brand-deep" aria-hidden="true">
