@@ -111,7 +111,7 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
         title="Post"
         subtitle="Semua tulisan yang sudah terbit, plus draf Anda."
         action={
-          <Link href="/posts/new" scroll={false} className="btn btn-primary lg:hidden">
+          <Link href="/posts/new" scroll={false} className="btn btn-primary">
             <Icon name="plus" />
             Tulis post
           </Link>

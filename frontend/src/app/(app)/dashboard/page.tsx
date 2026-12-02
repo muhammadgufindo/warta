@@ -53,12 +53,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <PageTitle
         title="Dashboard"
         subtitle={`Halo, ${me.name.split(' ')[0]}.`}
-        action={
-          <Link href="/posts/new" scroll={false} className="btn btn-primary lg:hidden">
-            <Icon name="plus" />
-            Tulis post
-          </Link>
-        }
       />
       <StatusAlert status={status} />
       <DashboardOverview stats={stats} />

@@ -49,13 +49,6 @@ export default async function AppLayout({ children, modal }: { children: React.R
               <DrawerClose />
             </div>
 
-            {user && (
-              <Link href="/posts/new" scroll={false} className="btn btn-gold mt-7 w-full">
-                <Icon name="plus" />
-                Tulis post
-              </Link>
-            )}
-
             <nav aria-label="Menu utama" className="mt-7 space-y-6">
               {user && (
                 <NavGroup

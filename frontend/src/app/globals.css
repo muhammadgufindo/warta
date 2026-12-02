@@ -419,7 +419,7 @@ body {
 .sidebar-link[aria-current="page"] > svg { color: var(--theme-accent-light); }
 .sidebar-surface :focus-visible { outline-color: #fff; }
 
-/* The accent button (sidebar "Tulis post"). */
+/* The accent button (sidebar "Masuk" for guests). */
 .btn-gold {
   background-color: var(--theme-accent);
   border-color: var(--theme-accent);

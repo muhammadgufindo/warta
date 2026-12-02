@@ -192,11 +192,11 @@ timeline per adegan (masuk/daftar/lupa sandi) menentukan kapan tiap elemen muncu
   skrip kecil di `<head>` memasangnya sebelum paint. Status (success/warning/error/info) memakai
   warna semantik Safarana, bukan warna brand.
 - Sidebar gelap ala Safarana (`.sidebar-surface`, `.sidebar-link` dengan garis aksen pada menu
-  aktif), tombol Tulis post `btn-gold`. Input putih dengan border hangat, cincin primary saat fokus.
+  aktif), tombol Masuk tamu `btn-gold`. Input putih dengan border hangat, cincin primary saat fokus.
 - Interaksi terlihat: tombol primary menggelap + naik 1 px, link bergaris bawah yang menebal,
   baris daftar ter-highlight. Gerak halus `animate-rise` dimatikan saat reduced motion.
-- Skip link di setiap shell; tombol menu ponsel adalah `<button>`; sidebar ramping dengan satu
-  tombol Tulis post, grup Menu (Dashboard, Post, Pengguna) dan Sistem (Log), baris akun di bawah; konten selebar layar. Turnstile `interaction-only`: kotaknya
+- Skip link di setiap shell; tombol menu ponsel adalah `<button>`; sidebar ramping (tanpa tombol aksi; Tulis post ada di
+  header halaman Post), grup Menu (Dashboard, Post, Pengguna) dan Sistem (Log), baris akun di bawah; konten selebar layar. Turnstile `interaction-only`: kotaknya
   hanya tampil bila Cloudflare meminta klik.
 - Daftar data memakai DaisyUI `table` dengan `ListToolbar` (cari + filter di URL, server-side),
   menu aksi per baris (`dropdown`), dan dialog hapus di luar dropdown.

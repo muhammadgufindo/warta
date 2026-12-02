@@ -26,7 +26,8 @@ Demo: https://warta.anaverse.biz.id · Log publik: https://warta.anaverse.biz.id
 
 - **Auth (token-based)**: `POST /api/register`, `POST /api/login` (mengembalikan token),
   `POST /api/logout`.
-- **Navigasi**: sidebar dengan tombol Tulis post dan menu Dashboard, Post, Pengguna, Log aplikasi.
+- **Navigasi**: sidebar dengan menu Dashboard, Post, Pengguna, Log aplikasi; tombol Tulis post ada
+  di header halaman Post.
   Dashboard (`/dashboard`) berisi ringkasan (grafik 14 hari), post terbaru, dan draf saya; `/posts`
   dan `/users` berupa data table dengan pencarian, filter, urutan, dan menu aksi per baris.
 - **Post CRUD** (semua butuh login): `GET /api/posts` (10 per halaman, server-side; filter opsional
