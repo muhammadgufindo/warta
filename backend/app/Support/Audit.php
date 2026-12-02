@@ -38,7 +38,9 @@ final class Audit
         'post.deleted' => 'Post deleted',
         'user.deleted' => 'User deleted',
         'user.role_changed' => 'User role changed',
-        'role.permissions_updated' => 'Role permissions updated',
+        'role.created' => 'Role created',
+        'role.updated' => 'Role updated',
+        'role.deleted' => 'Role deleted',
     ];
 
     /**

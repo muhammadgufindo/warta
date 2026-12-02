@@ -50,15 +50,14 @@ class RbacSeeder extends Seeder
 
     public function run(): void
     {
-        $grantedRoles = DB::transaction(function () {
+        DB::transaction(function () {
             $now = now();
             $knownRoles = Role::query()->pluck('code')->all();
             $knownPermissions = Permission::query()->pluck('code')->all();
 
-            Role::query()->upsert(
+            // Insert only: an admin may have renamed a seeded role on the Role page.
+            Role::query()->insertOrIgnore(
                 collect(self::ROLES)->map(fn ($name, $code) => ['id' => (string) Str::uuid7(), 'code' => $code, 'name' => $name, 'created_at' => $now, 'updated_at' => $now])->values()->all(),
-                ['code'],
-                ['name', 'updated_at'],
             );
 
             Permission::query()->upsert(
@@ -80,13 +79,10 @@ class RbacSeeder extends Seeder
             }
 
             DB::table('role_permission')->insertOrIgnore($grants);
-
-            return array_values(array_unique(array_column($grants, 'role_id')));
         });
 
-        // Users already signed in get the new grants without logging in again.
-        if ($grantedRoles !== []) {
-            TokenSession::refresh(DB::table('users')->whereIn('role_id', $grantedRoles)->pluck('id')->all());
-        }
+        // Live sessions are brought in line with the database, so new grants or snapshot fields
+        // (such as the role name) apply after a deploy without a new login.
+        DB::table('users')->orderBy('id')->chunk(500, fn ($users) => TokenSession::refresh($users->pluck('id')->all()));
     }
 }

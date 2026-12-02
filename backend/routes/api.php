@@ -37,7 +37,9 @@ Route::middleware(['auth:api', 'throttle:api'])->group(function () {
 
         Route::delete('admin/users/{user}', [UserController::class, 'destroy'])->whereUuid('user');
         Route::put('admin/users/{user}/role', [UserController::class, 'updateRole'])->whereUuid('user');
+        Route::post('admin/roles', [RoleController::class, 'store']);
         Route::put('admin/roles/{role}', [RoleController::class, 'update'])->whereUuid('role');
+        Route::delete('admin/roles/{role}', [RoleController::class, 'destroy'])->whereUuid('role');
     });
 
     Route::get('admin/users', [UserController::class, 'index']);

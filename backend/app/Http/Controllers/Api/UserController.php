@@ -36,7 +36,7 @@ class UserController extends Controller
         // Two queries: the count and the page (role joined, post count as a subquery).
         $users = User::query()
             ->join('roles', 'roles.id', '=', 'users.role_id')
-            ->select(['users.id', 'users.name', 'users.created_at', 'roles.code as role'])
+            ->select(['users.id', 'users.name', 'users.created_at', 'roles.code as role', 'roles.name as role_name'])
             ->whereNotNull('users.email_verified_at')
             ->when($search !== '', fn ($query) => $query->where('users.name', 'like', '%'.addcslashes($search, '%_\\').'%'))
             ->withCount('posts')
@@ -49,6 +49,7 @@ class UserController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'role' => $user->role,
+                'role_name' => $user->role_name,
                 'posts_count' => $user->posts_count,
                 'created_at' => $user->created_at?->toIso8601String(),
             ], $users->items()),
@@ -78,7 +79,7 @@ class UserController extends Controller
         // One query for the page (role joined, post count as a subquery) plus the count query.
         $query = User::query()
             ->join('roles', 'roles.id', '=', 'users.role_id')
-            ->select(['users.id', 'users.name', 'users.email', 'users.email_verified_at', 'users.created_at', 'roles.code as role'])
+            ->select(['users.id', 'users.name', 'users.email', 'users.email_verified_at', 'users.created_at', 'roles.code as role', 'roles.name as role_name'])
             ->withCount('posts')
             ->orderByDesc('users.created_at')
             ->orderByDesc('users.id');
@@ -105,6 +106,7 @@ class UserController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'role' => $user->role,
+                'role_name' => $user->role_name,
                 'status' => $user->status(),
                 'posts_count' => $user->posts_count,
                 'created_at' => $user->created_at?->toIso8601String(),

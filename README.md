@@ -54,8 +54,10 @@ Demo: https://warta.anaverse.biz.id · Log publik: https://warta.anaverse.biz.id
   email) mengirim tautan sekali pakai (60 menit); `POST /api/password/reset` menyimpan kata sandi
   baru, mencabut semua sesi, dan mengirim email pemberitahuan.
 - **Cloudflare Turnstile** di login, daftar, dan lupa kata sandi (aktif bila kunci diisi).
-- **RBAC**: role `member` dan `admin` dengan permission eksplisit, dikelola admin di halaman
-  **Role & izin** (centang izin per role, ganti role pengguna); perubahan langsung berlaku tanpa login ulang.
+- **RBAC**: role `member` dan `admin` dengan permission eksplisit. Menu **Role** untuk menambah
+  role kustom, mengubah nama dan izin tiap role, serta menghapus role yang tidak dipakai; menu
+  **Permission** menampilkan matriks permission × role. Role pengguna diganti dari halaman Pengguna.
+  Semua perubahan langsung berlaku tanpa login ulang.
 - **Log**: JSON satu baris per record ke stdout dan file harian (format Gazpro), termasuk audit
   trail (login, reset sandi, CRUD post, hapus user, permission ditolak, rate limit), status email,
   upload gambar, dan cek koneksi saat start. Halaman publik `/logs`: ringkasan, cari, filter,

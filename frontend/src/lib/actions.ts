@@ -194,16 +194,38 @@ export async function deletePost(id: string, _state: FormState, _formData: FormD
   redirect('/posts?status=deleted');
 }
 
-// Saving grants can change what the current admin may do, so the whole shell is revalidated.
-export async function updateRolePermissions(id: string, _state: FormState, formData: FormData): Promise<FormState> {
+// Saving a role can change what the current admin may do, so the whole shell is revalidated.
+export async function updateRole(id: string, _state: FormState, formData: FormData): Promise<FormState> {
+  const name = text(formData, 'name').trim();
   const permissions = formData.getAll('permissions').filter((value): value is string => typeof value === 'string');
-  const result = await api(`/api/admin/roles/${id}`, { method: 'PUT', body: { permissions } });
+  const result = await api(`/api/admin/roles/${id}`, { method: 'PUT', body: { name, permissions } });
+  if (!result.ok) {
+    return fail(result, { name });
+  }
+
+  revalidatePath('/', 'layout');
+  return { success: 'Role sudah disimpan dan langsung berlaku.' };
+}
+
+export async function createRole(_state: FormState, formData: FormData): Promise<FormState> {
+  const values = { name: text(formData, 'name').trim(), code: text(formData, 'code').trim().toLowerCase() };
+  const result = await api<{ data: { id: string } }>('/api/admin/roles', { method: 'POST', body: values });
+  if (!result.ok) {
+    return fail(result, values);
+  }
+
+  revalidatePath('/', 'layout');
+  redirect(`/roles/${result.body.data.id}?status=role-created`);
+}
+
+export async function deleteRole(id: string, _state: FormState, _formData: FormData): Promise<FormState> {
+  const result = await api(`/api/admin/roles/${id}`, { method: 'DELETE' });
   if (!result.ok) {
     return fail(result, {});
   }
 
   revalidatePath('/', 'layout');
-  return { success: 'Izin role sudah disimpan dan langsung berlaku.' };
+  redirect('/roles?status=role-deleted');
 }
 
 export async function changeUserRole(id: string, _state: FormState, formData: FormData): Promise<FormState> {

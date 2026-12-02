@@ -197,6 +197,28 @@ self_id = req("GET", "/api/me", token=admin)[1]["data"]["id"]
 s, j = req("PUT", f"/api/admin/users/{self_id}/role", {"role": "member"}, token=admin)
 check("admin cannot change own role -> 403", s == 403 and j.get("code") == "OWN_ROLE", (s, j))
 
+# Custom roles: create, assign, rename, block deletes while in use, then delete.
+s, j = req("POST", "/api/admin/roles", {"name": "Editor", "code": "Bad Code!"}, token=admin); check("role code format -> 422", s == 422 and "code" in j.get("errors", {}), (s, j))
+s, j = req("POST", "/api/admin/roles", {"name": "Dup", "code": "member"}, token=admin); check("duplicate role code -> 422", s == 422 and "code" in j.get("errors", {}), (s, j))
+s, j = req("POST", "/api/admin/roles", {"name": "Editor", "code": "editor"}, token=demo); check("member cannot create roles -> 403", s == 403, s)
+s, j = req("POST", "/api/admin/roles", {"name": "Editor", "code": "editor", "permissions": ["posts.view"]}, token=admin)
+check("admin creates a custom role -> 201", s == 201 and j["data"]["code"] == "editor" and j["data"]["permissions"] == ["posts.view"] and not j["data"]["system"], (s, j))
+editor_id = j.get("data", {}).get("id", str(uuid.uuid4()))
+s, j = req("PUT", f"/api/admin/users/{new_id}/role", {"role": "editor"}, token=admin); check("assign custom role -> 200", s == 200, (s, j))
+s, j = req("GET", "/api/me", token=tester)
+check("custom role session: role name + its grants only", s == 200 and j["data"]["role"] == "editor" and j["data"]["role_name"] == "Editor" and j["data"]["permissions"] == ["posts.view"], j)
+s, j = req("PUT", f"/api/admin/roles/{editor_id}", {"name": "Editor Senior", "permissions": ["posts.view", "posts.create"]}, token=admin)
+check("rename + regrant custom role", s == 200 and j["data"]["name"] == "Editor Senior", (s, j))
+s, j = req("GET", "/api/me", token=tester)
+check("live session sees new role name and grant", j["data"]["role_name"] == "Editor Senior" and "posts.create" in j["data"]["permissions"], j)
+s, j = req("DELETE", f"/api/admin/roles/{editor_id}", token=admin); check("role in use cannot be deleted -> 409", s == 409 and j.get("code") == "ROLE_IN_USE", (s, j))
+s, j = req("DELETE", f"/api/admin/roles/{member_role['id']}", token=admin); check("system role cannot be deleted -> 403", s == 403 and j.get("code") == "SYSTEM_ROLE", (s, j))
+req("PUT", f"/api/admin/users/{new_id}/role", {"role": "member"}, token=admin)
+s, j = req("DELETE", f"/api/admin/roles/{editor_id}", token=admin); check("unused custom role deleted -> 200", s == 200, (s, j))
+s, j = req("GET", "/api/admin/roles", token=admin); check("deleted role gone from list", s == 200 and all(r["id"] != editor_id for r in j["data"]["roles"]), j)
+s, j = req("GET", "/api/admin/users?q=Tester", token=admin)
+check("user lists carry role_name", s == 200 and j["data"] and j["data"][0]["role_name"] == "Member", j)
+
 s, j = req("GET", "/api/stats", token=admin)
 check("stats include totals and 14 daily buckets", s == 200 and j["data"]["posts_total"] >= 14 and j["data"]["users_total"] >= 3 and len(j["data"]["posts_daily"]) == 14 and sum(d["count"] for d in j["data"]["posts_daily"]) >= 2, j)
 s, j = req("GET", "/api/stats", token=tester)
@@ -361,7 +383,7 @@ for event in ["audit.authentication.user_registered", "audit.authentication.logi
               "audit.authentication.login_throttled", "audit.authentication.email_verified", "audit.authentication.logout",
               "audit.authentication.password_reset_requested", "audit.authentication.password_reset_succeeded",
               "audit.authorization.permission_denied", "audit.post.created", "audit.post.updated", "audit.post.deleted",
-              "audit.user.deleted", "audit.user.role_changed", "audit.role.permissions_updated", "email.delivery.succeeded", "media.image.stored", "startup.dependency.connected"]:
+              "audit.user.deleted", "audit.user.role_changed", "audit.role.updated", "audit.role.created", "audit.role.deleted", "email.delivery.succeeded", "media.image.stored", "startup.dependency.connected"]:
     check(f"log has {event}", event in csv_api, "missing")
 check("logs never contain the raw test email", email not in csv_api and email.split("@")[0] not in csv_api)
 check("failed login logged with accountRef only", re.search(r"login_failed.*accountRef", csv_api) is not None)

@@ -38,8 +38,7 @@ final class TokenSession
             'user_id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
-            'role' => $access['role'],
-            'permissions' => $access['permissions'],
+            ...$access,
             'issued_at' => $issuedAt->toIso8601String(),
             'expires_at' => $issuedAt->addSeconds($ttl)->toIso8601String(),
         ];
@@ -137,10 +136,10 @@ final class TokenSession
     }
 
     /**
-     * One query for the code and the permissions of each role.
+     * One query for the code, name, and permissions of each role.
      *
      * @param  list<string>  $roleIds
-     * @return array<string, array{role: string, permissions: list<string>}>
+     * @return array<string, array{role: string, role_name: string, permissions: list<string>}>
      */
     private static function access(array $roleIds): array
     {
@@ -149,10 +148,11 @@ final class TokenSession
             ->leftJoin('permissions', 'permissions.id', '=', 'role_permission.permission_id')
             ->whereIn('roles.id', $roleIds)
             ->orderBy('permissions.code')
-            ->get(['roles.id', 'roles.code as role', 'permissions.code as permission']);
+            ->get(['roles.id', 'roles.code as role', 'roles.name as role_name', 'permissions.code as permission']);
 
         return $rows->groupBy('id')->map(fn ($group) => [
             'role' => $group->first()->role,
+            'role_name' => $group->first()->role_name,
             'permissions' => $group->pluck('permission')->filter()->values()->all(),
         ])->all();
     }
@@ -169,6 +169,8 @@ final class TokenSession
             role: (string) $snapshot['role'],
             permissions: array_values(array_map('strval', (array) $snapshot['permissions'])),
             tokenHash: $tokenHash,
+            // Sessions issued before role names were stored fall back to the code.
+            roleName: (string) ($snapshot['role_name'] ?? $snapshot['role']),
         );
     }
 }

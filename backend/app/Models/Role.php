@@ -16,12 +16,20 @@ class Role extends Model
 
     public const ADMIN = 'admin';
 
+    // Seeded roles the code relies on (registration, admin guards); they cannot be deleted.
+    public const SYSTEM = [self::ADMIN, self::MEMBER];
+
     // Grants a role must keep, so no admin can lock everyone out of the Role & izin page.
     public const LOCKED = [
         self::ADMIN => [Permission::ROLES_MANAGE],
     ];
 
     protected $fillable = ['code', 'name'];
+
+    public function isSystem(): bool
+    {
+        return in_array($this->code, self::SYSTEM, true);
+    }
 
     /**
      * @return list<string>

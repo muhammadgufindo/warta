@@ -24,8 +24,6 @@ export const PERMISSION_GROUPS: { label: string; items: { code: string; label: s
   },
 ];
 
-export const ROLE_LABELS: Record<string, string> = { admin: 'Admin', member: 'Member' };
-
 export function permissionLabel(code: string, fallback = code): string {
   return PERMISSION_GROUPS.flatMap((group) => group.items).find((item) => item.code === code)?.label ?? fallback;
 }

@@ -38,6 +38,7 @@ return [
 
     'attributes' => [
         'name' => 'nama',
+        'code' => 'kode',
         'email' => 'email',
         'password' => 'kata sandi',
         'title' => 'judul',

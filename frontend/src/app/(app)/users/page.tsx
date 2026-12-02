@@ -6,7 +6,6 @@ import { UserActions } from '@/components/UserActions';
 import { api, apiOrFail } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { getMe } from '@/lib/me';
-import { ROLE_LABELS } from '@/lib/permissions';
 import type { AdminUser, DirectoryUser, PaginationMeta, RolesPayload } from '@/lib/types';
 
 export const metadata: Metadata = { title: 'Pengguna' };
@@ -69,7 +68,7 @@ async function UsersTable({ params, isAdmin, canManageRoles }: { params: Search;
             </span>
           </td>
           <td className="hidden sm:table-cell">
-            <span className={`badge badge-sm badge-soft ${user.role === 'admin' ? 'badge-accent' : 'badge-neutral'}`}>{ROLE_LABELS[user.role] ?? user.role}</span>
+            <span className={`badge badge-sm badge-soft ${user.role === 'admin' ? 'badge-accent' : 'badge-neutral'}`}>{user.role_name}</span>
           </td>
           {isAdmin && 'status' in user && (
             <td className="hidden md:table-cell">

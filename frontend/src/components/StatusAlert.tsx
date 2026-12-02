@@ -9,6 +9,8 @@ const messages: Record<string, { text: string; tone: 'alert-success' | 'alert-in
   verified: { text: 'Email terverifikasi. Selamat datang di Warta!', tone: 'alert-success' },
   'logged-out': { text: 'Anda sudah keluar.', tone: 'alert-info' },
   'password-reset': { text: 'Kata sandi berhasil diubah. Silakan masuk dengan kata sandi baru.', tone: 'alert-success' },
+  'role-created': { text: 'Role dibuat. Centang izin yang boleh dipakai role ini, lalu simpan.', tone: 'alert-success' },
+  'role-deleted': { text: 'Role berhasil dihapus.', tone: 'alert-success' },
   expired: { text: 'Sesi Anda berakhir. Silakan masuk kembali.', tone: 'alert-warning' },
 };
 

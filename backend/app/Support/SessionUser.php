@@ -21,6 +21,7 @@ final readonly class SessionUser implements Authenticatable
         public string $role,
         public array $permissions,
         public string $tokenHash,
+        public string $roleName = '',
     ) {}
 
     public function hasPermission(string $permission): bool
@@ -29,7 +30,7 @@ final readonly class SessionUser implements Authenticatable
     }
 
     /**
-     * @return array{id: string, name: string, email: string, role: string, permissions: list<string>}
+     * @return array{id: string, name: string, email: string, role: string, role_name: string, permissions: list<string>}
      */
     public function toArray(): array
     {
@@ -38,6 +39,7 @@ final readonly class SessionUser implements Authenticatable
             'name' => $this->name,
             'email' => $this->email,
             'role' => $this->role,
+            'role_name' => $this->roleName ?: $this->role,
             'permissions' => $this->permissions,
         ];
     }

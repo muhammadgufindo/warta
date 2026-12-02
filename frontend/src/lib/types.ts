@@ -3,6 +3,7 @@ export type User = {
   name: string;
   email: string;
   role: string;
+  role_name?: string;
   permissions: string[];
 };
 
@@ -63,6 +64,7 @@ export type DirectoryUser = {
   id: string;
   name: string;
   role: string;
+  role_name: string;
   posts_count: number;
   created_at: string;
 };
@@ -72,6 +74,7 @@ export type AdminUser = {
   name: string;
   email: string;
   role: string;
+  role_name: string;
   status: UserStatus;
   posts_count: number;
   created_at: string;
@@ -83,6 +86,8 @@ export type Role = {
   id: string;
   code: string;
   name: string;
+  // Seeded roles the app relies on; they cannot be deleted.
+  system: boolean;
   users_count: number;
   permissions: string[];
   // Grants this role must keep; the API rejects a save without them.
