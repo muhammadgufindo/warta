@@ -10,14 +10,6 @@ export function Avatar({ name }: { name: string }) {
   );
 }
 
-export function EmptyRow({ colSpan, text }: { colSpan: number; text: string }) {
-  return (
-    <tr>
-      <td colSpan={colSpan} className="py-14 text-center text-sm text-muted">{text}</td>
-    </tr>
-  );
-}
-
 // Page title row shared by the app pages: title, one line of context, and an optional action.
 export function PageTitle({ title, subtitle, action }: { title: string; subtitle?: string; action?: React.ReactNode }) {
   return (

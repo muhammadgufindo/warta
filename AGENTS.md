@@ -198,8 +198,12 @@ timeline per adegan (masuk/daftar/lupa sandi) menentukan kapan tiap elemen muncu
 - Skip link di setiap shell; tombol menu ponsel adalah `<button>`; sidebar ramping (tanpa tombol aksi; Tulis post ada di
   header halaman Post), grup Menu (Dashboard, Post, Pengguna) dan Sistem (Log), baris akun di bawah; konten selebar layar. Turnstile `interaction-only`: kotaknya
   hanya tampil bila Cloudflare meminta klik.
-- Daftar data memakai DaisyUI `table` dengan `ListToolbar` (cari + filter di URL, server-side),
-  menu aksi per baris (`dropdown`), dan dialog hapus di luar dropdown.
+- Daftar data memakai komponen `DataTable` (kartu, `ListToolbar`, kepala tabel, empty state,
+  `Pagination`); halaman hanya menulis barisnya. Cari + filter di URL (server-side), menu aksi per
+  baris (`dropdown`), dan dialog hapus di luar dropdown.
+- Detail post: kolom artikel (judul, byline, `PostGallery` 2:1 dengan latar blur + penampil layar
+  penuh, isi maks. 39rem, penutup) dan kolom samping (Tentang post, Post terbaru). Judul tab =
+  judul post. Skeleton `loading.tsx` meniru tata letak halaman tujuannya.
 - Pesan memakai komponen DaisyUI `alert` (status, error form, petunjuk validasi).
 - Foto hanya dari sumber berlisensi bebas (Unsplash License), dikompres ke WebP di
   `public/images/` dan dicantumkan di README (Kredit). Gambar OG digenerate `app/opengraph-image.tsx`.

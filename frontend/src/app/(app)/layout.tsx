@@ -26,7 +26,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
         <input id="app-drawer" type="checkbox" className="drawer-toggle" tabIndex={-1} aria-hidden="true" />
 
         <div className="drawer-content flex min-h-dvh min-w-0 flex-col bg-lilac">
-          <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-base-300 bg-base-100/95 px-3 py-2 backdrop-blur lg:hidden">
+          <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-base-300 bg-base-100 px-3 py-2 lg:hidden">
             <DrawerToggle />
             <Link href="/dashboard" className="group rounded-field">
               <Wordmark markClassName="size-8" />
@@ -67,7 +67,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
               <ThemePicker />
               {user ? (
                 <div className="flex items-center gap-3 rounded-xl bg-white/[0.06] p-2.5">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gold text-sm font-semibold text-white" aria-hidden="true">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gold-light text-sm font-semibold text-brand-deep" aria-hidden="true">
                     {initials}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -75,7 +75,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
                     <p className="truncate text-xs text-white/60">{roleLabels[user.role] ?? user.role} · {user.email}</p>
                   </div>
                   <form action={logout}>
-                    <button type="submit" className="btn btn-ghost btn-sm btn-square text-white/60 hover:bg-white/10 hover:text-white" aria-label="Keluar" title="Keluar">
+                    <button type="submit" className="btn btn-ghost btn-sm btn-square text-white/60 hover:bg-error hover:text-white" aria-label="Keluar" title="Keluar">
                       <Icon name="logout" />
                     </button>
                   </form>

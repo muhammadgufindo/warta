@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CopyButton } from '@/components/CopyButton';
 import { Icon } from '@/components/Icon';
+import { DataTable } from '@/components/DataTable';
 import { ListToolbar } from '@/components/ListToolbar';
-import { Pagination } from '@/components/Pagination';
 import { PageTitle } from '@/components/TableBits';
 import {
   CATEGORY_FILTERS,
@@ -118,51 +118,42 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
         </div>
       )}
 
-      <div className="overflow-hidden rounded-box border border-base-300 bg-base-100">
-        <div role="tablist" aria-label="Sumber log" className="tabs tabs-border px-3 pt-2">
-          {(Object.keys(LOG_SOURCES) as LogSource[]).map((key) => (
-            <Link key={key} role="tab" href={`/logs?source=${key}`} aria-selected={key === source && !filters.request} className={`tab ${key === source && !filters.request ? 'tab-active font-semibold' : ''}`}>
-              {LOG_SOURCES[key].label}
-            </Link>
-          ))}
-        </div>
-        <ListToolbar
-          placeholder="Cari event, pesan, path, ID"
-          keep={['source', 'request']}
-          filters={[
-            { name: 'category', label: 'Kategori', options: Object.entries(CATEGORY_FILTERS).map(([value, label]) => [value === 'all' ? '' : value, label]) },
-            { name: 'level', label: 'Level', options: Object.entries(LEVEL_FILTERS).map(([value, label]) => [value === 'all' ? '' : value, label]) },
-            ...(dates.length > 1 ? [{ name: 'date', label: 'Tanggal', options: dates.map((item, index): [string, string] => [index === 0 ? '' : item, index === 0 ? `${item} (terbaru)` : item]) }] : []),
-          ]}
-        />
-
-        <div className="overflow-x-auto">
-          <table className="table table-sm">
-            <thead>
-              <tr className="bg-base-200/60">
-                <th>Waktu (WIB)</th>
-                <th>Level</th>
-                <th>Event</th>
-                <th className="hidden lg:table-cell">Aktor / target</th>
-                <th>Request</th>
-                <th className="text-right">Durasi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-14 text-center text-sm text-muted">Tidak ada entri untuk filter ini.</td>
-                </tr>
-              ) : (
-                shown.map((entry, index) => <LogRow key={`${entry.timestamp}-${index}`} entry={entry} traceHref={entry.requestId ? href({ request: entry.requestId, category: null, level: null, q: null, page: null }) : null} />)
-              )}
-            </tbody>
-          </table>
-        </div>
-        <div className="border-t border-base-300 p-3">
-          <Pagination meta={{ current_page: page, last_page: lastPage, per_page: PER_PAGE, total, from: total ? (page - 1) * PER_PAGE + 1 : null, to: Math.min(total, page * PER_PAGE) }} basePath="/logs" query={query.toString()} />
-        </div>
-      </div>
+      <DataTable
+        header={
+          <div role="tablist" aria-label="Sumber log" className="tabs tabs-border px-3 pt-2">
+            {(Object.keys(LOG_SOURCES) as LogSource[]).map((key) => (
+              <Link key={key} role="tab" href={`/logs?source=${key}`} aria-selected={key === source && !filters.request} className={`tab ${key === source && !filters.request ? 'tab-active font-semibold' : ''}`}>
+                {LOG_SOURCES[key].label}
+              </Link>
+            ))}
+          </div>
+        }
+        toolbar={
+          <ListToolbar
+            placeholder="Cari event, pesan, path, ID"
+            keep={['source', 'request']}
+            filters={[
+              { name: 'category', label: 'Kategori', options: Object.entries(CATEGORY_FILTERS).map(([value, label]) => [value === 'all' ? '' : value, label]) },
+              { name: 'level', label: 'Level', options: Object.entries(LEVEL_FILTERS).map(([value, label]) => [value === 'all' ? '' : value, label]) },
+              ...(dates.length > 1 ? [{ name: 'date', label: 'Tanggal', options: dates.map((item, index): [string, string] => [index === 0 ? '' : item, index === 0 ? `${item} (terbaru)` : item]) }] : []),
+            ]}
+          />
+        }
+        columns={[
+          { label: 'Waktu (WIB)' },
+          { label: 'Level' },
+          { label: 'Event' },
+          { label: 'Aktor / target', className: 'hidden lg:table-cell' },
+          { label: 'Request' },
+          { label: 'Durasi', className: 'text-right' },
+        ]}
+        rows={shown.length}
+        empty="Tidak ada entri untuk filter ini."
+        pagination={{ meta: { current_page: page, last_page: lastPage, per_page: PER_PAGE, total, from: total ? (page - 1) * PER_PAGE + 1 : null, to: Math.min(total, page * PER_PAGE) }, basePath: '/logs', query: query.toString() }}
+        compact
+      >
+        {shown.map((entry, index) => <LogRow key={`${entry.timestamp}-${index}`} entry={entry} traceHref={entry.requestId ? href({ request: entry.requestId, category: null, level: null, q: null, page: null }) : null} />)}
+      </DataTable>
     </section>
   );
 }

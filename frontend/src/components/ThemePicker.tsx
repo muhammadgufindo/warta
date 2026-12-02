@@ -24,7 +24,7 @@ export function ThemePicker() {
 
   return (
     <div className="dropdown dropdown-top w-full">
-      <div tabIndex={0} role="button" className="sidebar-link w-full" aria-label={`Tema warna: ${active.name}`}>
+      <div tabIndex={0} role="button" className="sidebar-link w-full" aria-haspopup="listbox">
         <span className="flex -space-x-1" aria-hidden="true">
           <span className="size-4 rounded-full ring-2 ring-white/20" style={{ background: active.primary }} />
           <span className="size-4 rounded-full ring-2 ring-white/20" style={{ background: active.accent }} />
