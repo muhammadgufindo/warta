@@ -114,7 +114,7 @@ def roll_out(images):
     env = dict(os.environ, BACKEND_IMAGE=images["backend"], FRONTEND_IMAGE=images["frontend"])
     compose = compose_command()
     run(compose + ["config", "--quiet"], env=env)
-    run(compose + ["up", "-d", "--no-build", "--wait", "--wait-timeout", "180", "mariadb", "redis"], timeout=240, env=env)
+    run(compose + ["up", "-d", "--no-build", "--wait", "--wait-timeout", "180", "postgres", "redis"], timeout=240, env=env)
     for service in SERVICES:
         run(compose + ["up", "-d", "--no-build", "--no-deps", "--wait", "--wait-timeout", "240", service], timeout=300, env=env)
     run(compose + ["up", "-d", "--no-build", "--no-deps", "--wait", "--wait-timeout", "120", "caddy"], timeout=180, env=env)

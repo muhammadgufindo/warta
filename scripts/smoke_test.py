@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""End-to-end checks against a running Warta stack: real MariaDB, Redis, Mailpit; no mocks.
+"""End-to-end checks against a running Warta stack: real PostgreSQL, Redis, Mailpit; no mocks.
 
 Usage (local stack from compose.yaml with COMPOSE_PROFILES=local):
     python3 scripts/smoke_test.py http://127.0.0.1:8080 warta .env http://127.0.0.1:8025
 
 It registers, verifies (which signs in), and deletes a throwaway account, creates and deletes posts,
-counts SQL queries through the MariaDB general log, and inspects the Sanctum token table. Takes ~2 minutes
+counts SQL queries through the PostgreSQL statement log, and inspects the Sanctum token table. Takes ~2 minutes
 because it waits for the login rate-limit window once.
 """
 import json, os, re, urllib.parse, subprocess, sys, time, uuid, zlib, struct, urllib.request, urllib.error
@@ -52,8 +52,13 @@ def compose(*args):
     return subprocess.run(["docker", "compose", "-p", PROJECT, "--env-file", ENVFILE, *args], capture_output=True, text=True).stdout
 
 def sql(query):
-    pw = [l.split("=",1)[1] for l in open(ENVFILE) if l.startswith("DB_ROOT_PASSWORD=")][0].strip()
-    return compose("exec", "-T", "-e", "MYSQL_PWD=" + pw, "mariadb", "mariadb", "-uroot", "-N", "-B", "warta", "-e", query)
+    # Unaligned, tuples only, tab-separated: one row per line.
+    return compose("exec", "-T", "postgres", "psql", "-U", "warta", "-d", "warta", "-qAt", "-F", "\t", "-c", query)
+
+def executed_queries():
+    # Statements the API ran, from the PostgreSQL log; the per-connection "set ..." setup is not a query.
+    logs = subprocess.run(["docker", "compose", "-p", PROJECT, "--env-file", ENVFILE, "logs", "--no-log-prefix", "postgres"], capture_output=True, text=True).stdout
+    return sum(1 for line in logs.splitlines() if re.search(r"LOG:\s+(execute \S+|statement): (?!set )", line, re.I) and "pg_reload_conf" not in line and "log_statement" not in line)
 
 def png(w, h):
     # Photo-like noise so the PNG does not compress trivially.
@@ -264,7 +269,7 @@ s, j = req("POST", "/api/posts", {"title": "Galeri", "body": "Tiga gambar"}, tok
 gal = j.get("data", {})
 gal_ids = [i["id"] for i in gal.get("images", [])]
 check("create with 3 images -> 201, cover = first", s == 201 and len(gal_ids) == 3 and gal["image"]["url"] == gal["images"][0]["url"], (s, j))
-check("gallery rows ordered 0..2", sql(f"select group_concat(position order by position) from post_images where post_id='{gal.get('id')}'").strip() == "0,1,2")
+check("gallery rows ordered 0..2", sql(f"select string_agg(position::text, ',' order by position) from post_images where post_id='{gal.get('id')}'").strip() == "0,1,2")
 s, j = req("GET", f"/api/posts/{gal.get('id')}", token=demo)
 check("detail returns all images in order", s == 200 and [i["id"] for i in j["data"].get("images", [])] == gal_ids, j)
 s, j = req("POST", f"/api/posts/{gal.get('id')}", [("_method", "PUT"), ("title", "Galeri"), ("body", "Tiga gambar"), ("remove_images[]", gal_ids[0])], token=tester, files=[("images[]", ("baru.png", png(500, 300), "image/png"))])
@@ -302,23 +307,24 @@ req("DELETE", f"/api/posts/{draft_id}", token=tester)
 
 s, body, _ = req("GET", "/media/posts/..%2f..%2fetc%2fpasswd", raw=True); check("media path traversal blocked", s in (400, 404) and b"root:" not in body, s)
 
-# Laravel uses prepared statements, which the general log records as Prepare/Execute.
-sql("SET GLOBAL general_log_file='/tmp/q.log'; SET GLOBAL general_log=1;")
+# PDO uses server-side prepared statements, which PostgreSQL logs as "execute <name>: ...".
+sql("ALTER SYSTEM SET log_statement = 'all'"); sql("SELECT pg_reload_conf()")
 compose("exec", "-T", "redis", "sh", "-c", 'redis-cli -a "$REDIS_PASSWORD" --no-auth-warning -n 1 INCR warta:cache:posts:ver >/dev/null')
 time.sleep(0.3)
-before = compose("exec", "-T", "mariadb", "sh", "-c", "grep -c 'Execute' /tmp/q.log || true").strip()
+time.sleep(0.5)
+before = executed_queries()
 req("GET", "/api/posts", token=demo); time.sleep(0.3)
-mid = compose("exec", "-T", "mariadb", "sh", "-c", "grep -c 'Execute' /tmp/q.log || true").strip()
+mid = executed_queries()
 req("GET", "/api/posts", token=demo); req("GET", "/api/me", token=demo); time.sleep(0.3)
-after = compose("exec", "-T", "mariadb", "sh", "-c", "grep -c 'Execute' /tmp/q.log || true").strip()
-sql("SET GLOBAL general_log=0;")
-miss, hit = int(mid) - int(before), int(after) - int(mid)
+after = executed_queries()
+sql("ALTER SYSTEM RESET log_statement"); sql("SELECT pg_reload_conf()")
+miss, hit = mid - before, after - mid
 # Sanctum: 2 queries per authenticated request (token by id, then the user); grants come from the
 # Redis role cache, and last_used_at is not written.
 check(f"list cache miss = 2 auth + 2 list queries (got {miss})", miss == 4, miss)
 check(f"cache hit + /me = 2 auth queries each (got {hit})", hit == 4, hit)
 
-rows = sql("select token, expires_at is not null, last_used_at is null from personal_access_tokens").split("\n")
+rows = sql("select token, (expires_at is not null)::int, (last_used_at is null)::int from personal_access_tokens").split("\n")
 rows = [r.split("\t") for r in rows if r.strip()]
 check("Sanctum stores only sha256 token hashes", rows and all(re.fullmatch(r"[0-9a-f]{64}", r[0]) for r in rows), rows[:2])
 check("raw token not in the token table", demo.split("|", 1)[1] not in "".join(r[0] for r in rows))
@@ -361,7 +367,8 @@ def has_subject(address, subject_part):
     return False
 check("password-changed notice emailed", has_subject(email, "telah diubah"))
 
-s, j = req("DELETE", f"/api/posts/{post_id}", token=admin); check("admin moderation delete -> 200", s == 200, (s, j))
+s, j = req("DELETE", f"/api/posts/{post_id}", token=admin); check("admin cannot delete others' posts -> 403", s == 403, (s, j))
+s, j = req("DELETE", f"/api/posts/{post_id}", token=tester); check("owner deletes own post -> 200", s == 200, (s, j))
 s, j = req("GET", f"/api/posts/{post_id}", token=demo); check("deleted post -> 404", s == 404, s)
 s, j = req("DELETE", f"/api/admin/users/{demo_id}", token=tester); check("member cannot delete users -> 403", s == 403, s)
 admin_id = req("GET", "/api/me", token=admin)[1]["data"]["id"]

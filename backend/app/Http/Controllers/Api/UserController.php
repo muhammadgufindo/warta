@@ -37,7 +37,7 @@ class UserController extends Controller
             ->join('roles', 'roles.id', '=', 'users.role_id')
             ->select(['users.id', 'users.name', 'users.created_at', 'roles.code as role', 'roles.name as role_name'])
             ->whereNotNull('users.email_verified_at')
-            ->when($search !== '', fn ($query) => $query->where('users.name', 'like', '%'.addcslashes($search, '%_\\').'%'))
+            ->when($search !== '', fn ($query) => $query->whereLike('users.name', '%'.addcslashes($search, '%_\\').'%'))
             ->withCount('posts')
             ->orderByDesc('users.created_at')
             ->orderByDesc('users.id')
@@ -85,7 +85,7 @@ class UserController extends Controller
 
         if ($search !== '') {
             $like = '%'.addcslashes($search, '%_\\').'%';
-            $query->where(fn ($where) => $where->where('users.name', 'like', $like)->orWhere('users.email', 'like', $like));
+            $query->where(fn ($where) => $where->whereLike('users.name', $like)->orWhereLike('users.email', $like));
         }
 
         match ($status) {

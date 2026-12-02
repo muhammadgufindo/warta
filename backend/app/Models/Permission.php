@@ -18,8 +18,6 @@ class Permission extends Model
 
     public const POSTS_DELETE_OWN = 'posts.delete.own';
 
-    public const POSTS_DELETE_ANY = 'posts.delete.any';
-
     public const USERS_VIEW = 'users.view';
 
     public const USERS_DELETE = 'users.delete';

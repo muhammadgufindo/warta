@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\Sanctum;
 use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
@@ -24,6 +25,14 @@ class AppServiceProvider extends ServiceProvider
         if ((int) config('warta.token_ttl') < 60 || (int) config('warta.posts_cache_ttl') < 1) {
             throw new RuntimeException('AUTH_TOKEN_TTL must be at least 60 and POSTS_CACHE_TTL at least 1.');
         }
+
+        // Only "<bigint id>|<token>" reaches the database; an id past the bigint range would make
+        // PostgreSQL raise an error instead of simply finding nothing.
+        Sanctum::getAccessTokenFromRequestUsing(function (Request $request): ?string {
+            $token = $request->bearerToken();
+
+            return is_string($token) && preg_match('/^[1-9]\d{0,17}\|\w{1,128}$/', $token) === 1 ? $token : null;
+        });
 
         // Plain permission checks from the cached role grants, e.g. Gate::authorize('permission', 'users.view').
         Gate::define('permission', fn (User $user, string $permission) => $user->hasPermission($permission));

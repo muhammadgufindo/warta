@@ -23,7 +23,6 @@ class RbacSeeder extends Seeder
         Permission::POSTS_CREATE => 'Create posts',
         Permission::POSTS_UPDATE_OWN => 'Update own posts',
         Permission::POSTS_DELETE_OWN => 'Delete own posts',
-        Permission::POSTS_DELETE_ANY => 'Delete any post (moderation)',
         Permission::USERS_VIEW => 'View registered users',
         Permission::USERS_DELETE => 'Delete registered users',
         Permission::ROLES_MANAGE => 'Manage roles and permissions',
@@ -41,7 +40,6 @@ class RbacSeeder extends Seeder
             Permission::POSTS_CREATE,
             Permission::POSTS_UPDATE_OWN,
             Permission::POSTS_DELETE_OWN,
-            Permission::POSTS_DELETE_ANY,
             Permission::USERS_VIEW,
             Permission::USERS_DELETE,
             Permission::ROLES_MANAGE,
@@ -65,6 +63,8 @@ class RbacSeeder extends Seeder
                 ['code'],
                 ['name', 'updated_at'],
             );
+            // Permissions are defined in code; one removed from the list is removed with its grants.
+            Permission::query()->whereNotIn('code', array_keys(self::PERMISSIONS))->delete();
 
             $roleIds = Role::query()->pluck('id', 'code');
             $permissionIds = Permission::query()->pluck('id', 'code');

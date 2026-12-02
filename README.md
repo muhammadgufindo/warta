@@ -13,7 +13,7 @@ Demo: https://warta.anaverse.biz.id · Log publik: https://warta.anaverse.biz.id
 ├── backend/              Laravel 13 (PHP 8.4) – REST API
 ├── frontend/             Next.js 16 (App Router) + Tailwind 4 + DaisyUI 5
 ├── docker/Caddyfile      satu pintu masuk: /api → php-fpm, /media → gambar, sisanya → Next.js
-├── compose.yaml          seluruh stack: MariaDB, Redis, backend, frontend, Caddy (+ Mailpit lokal)
+├── compose.yaml          seluruh stack: PostgreSQL, Redis, backend, frontend, Caddy (+ Mailpit lokal)
 ├── compose.production.yaml  override produksi: image GHCR per commit, tanpa build di server
 ├── deploy/               cd-agent.py + unit systemd (deploy pull-based di server)
 ├── scripts/smoke_test.py uji end-to-end
@@ -100,7 +100,7 @@ python3 scripts/smoke_test.py http://127.0.0.1:8080 warta .env http://127.0.0.1:
 
 ## Menjalankan tanpa Docker
 
-Butuh PHP 8.4 (ekstensi `pdo_mysql`, `redis`, `gd` dengan WebP), Composer, MariaDB 11 / MySQL 8,
+Butuh PHP 8.4 (ekstensi `pdo_pgsql`, `redis`, `gd` dengan WebP), Composer, PostgreSQL 17,
 Redis 7, dan Bun 1.3.
 
 **Backend**
@@ -108,6 +108,7 @@ Redis 7, dan Bun 1.3.
 ```bash
 cd backend
 cp .env.example .env          # isi DB_*, REDIS_*, ADMIN_*, MAIL_*
+createdb warta                # database PostgreSQL kosong, pemiliknya DB_USERNAME
 composer install
 php artisan key:generate
 php artisan migrate --seed
@@ -119,7 +120,7 @@ php artisan serve             # http://localhost:8000
 
 ```bash
 cd frontend
-cp .env.example .env.local    # API_BASE_URL=http://localhost:8000
+cp .env.example .env.local    # API_BASE_URL=http://localhost:8000, COOKIE_SECURE=false untuk http
 bun install
 bun run dev                   # http://localhost:3000
 ```
@@ -183,7 +184,7 @@ Sanctum (`auth:sanctum`). Konfigurasinya disesuaikan untuk aplikasi ini (`config
    memanggil Laravel; server Next.js mengirim header `Authorization: Bearer`.
 4. `last_used_at` tidak ditulis (`last_used_at => false`), sehingga request terautentikasi tidak
    memicu `UPDATE`. Setiap request = tepat 2 query (token berdasarkan id, lalu user), diverifikasi
-   lewat general log MariaDB di `scripts/smoke_test.py`.
+   lewat log statement PostgreSQL di `scripts/smoke_test.py`.
 5. Role dan permission tidak disimpan di token. `User::hasPermission()` membaca grant role dari
    cache Redis (`App\Support\RoleAccess`, dikosongkan setiap role atau grant berubah), jadi
    perubahan di menu Role berlaku di request berikutnya tanpa login ulang dan tanpa query tambahan.
@@ -208,10 +209,10 @@ diinvalidasi dengan menaikkan nomor versi (`INCR`), bukan `SCAN` + hapus.
 **Tanpa N+1.** `Model::shouldBeStrict()` aktif di luar produksi. List post = 2 query saat cache
 kosong (count + halaman dengan join penulis) dan 0 query saat cache terisi, di luar 2 query token
 Sanctum; diverifikasi lewat
-general log MariaDB di `scripts/smoke_test.py`. Halaman Pengguna memakai `withCount` (subquery).
+log statement PostgreSQL di `scripts/smoke_test.py`. Halaman Pengguna memakai `withCount` (subquery).
 
 **UUIDv7 untuk semua primary key**, digenerate otomatis oleh Eloquent (`HasUuids`): ID tidak bisa
-ditebak dari URL dan tetap berurutan waktu sehingga index rapat. Kolom memakai tipe `UUID` native MariaDB.
+ditebak dari URL dan tetap berurutan waktu sehingga index rapat. Kolom memakai tipe `uuid` native PostgreSQL.
 
 **Arsitektur tanpa ceremony.** Controller → FormRequest/validasi → Policy → Model → Resource.
 Tidak ada repository/service layer; logika bersama kecil ada di `app/Support`.

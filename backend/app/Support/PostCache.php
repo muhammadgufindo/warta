@@ -40,8 +40,9 @@ final class PostCache
             $query->where('posts.status', ($filters['drafts'] ?? false) ? Post::DRAFT : Post::PUBLISHED);
 
             if (($filters['q'] ?? '') !== '') {
+                // whereLike is case-insensitive (ILIKE on PostgreSQL).
                 $like = '%'.addcslashes($filters['q'], '%_\\').'%';
-                $query->where(fn (Builder $where) => $where->where('posts.title', 'like', $like)->orWhere('posts.excerpt', 'like', $like));
+                $query->where(fn (Builder $where) => $where->whereLike('posts.title', $like)->orWhereLike('posts.excerpt', $like));
             }
             if (isset($filters['author_id'])) {
                 $query->where('posts.user_id', $filters['author_id']);
@@ -52,7 +53,8 @@ final class PostCache
 
             match ($filters['sort'] ?? 'newest') {
                 'oldest' => $query->orderBy('posts.created_at')->orderBy('posts.id'),
-                'title' => $query->orderBy('posts.title')->orderBy('posts.id'),
+                // lower(): A-Z order whatever the database collation is.
+                'title' => $query->orderByRaw('lower(posts.title)')->orderBy('posts.id'),
                 default => $query->orderByDesc('posts.created_at')->orderByDesc('posts.id'),
             };
 

@@ -34,11 +34,10 @@ class PostPolicy
             : Response::deny('You can only edit your own posts.');
     }
 
+    // Same rule as editing: only the author, whatever the role (as the brief requires).
     public function delete(User $user, Post $post): Response
     {
-        $ownsPost = $post->user_id === $user->id && $user->hasPermission(Permission::POSTS_DELETE_OWN);
-
-        return $ownsPost || $user->hasPermission(Permission::POSTS_DELETE_ANY)
+        return $user->hasPermission(Permission::POSTS_DELETE_OWN) && $post->user_id === $user->id
             ? Response::allow()
             : Response::deny('You can only delete your own posts.');
     }

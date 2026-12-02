@@ -17,11 +17,16 @@ return new class extends Migration
             // A new account needs a verified email and an admin approval before it can sign in.
             $table->timestamp('email_verified_at')->nullable();
             $table->timestamp('approved_at')->nullable();
-            $table->foreignUuid('approved_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->uuid('approved_by')->nullable();
             $table->timestamps();
 
             $table->index(['approved_at', 'email_verified_at']);
             $table->index('created_at');
+        });
+
+        // A self-reference needs the primary key to exist first, which PostgreSQL enforces.
+        Schema::table('users', function (Blueprint $table) {
+            $table->foreign('approved_by')->references('id')->on('users')->nullOnDelete();
         });
     }
 

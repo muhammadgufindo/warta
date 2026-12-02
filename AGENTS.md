@@ -26,7 +26,7 @@ harus punya alasan konkret.
   `DELETE /api/posts/{id}`. Path dipakai persis, tanpa prefix versi.
 - User hanya dapat mengedit dan menghapus post miliknya sendiri.
 - Status code sesuai: `200`, `201`, `401`, `403`, `404`, `422` (plus `413`, `429`, `503`).
-- MariaDB/MySQL, semua tabel lewat migration, `.env.example` tersedia.
+- PostgreSQL (PDF: MySQL atau PostgreSQL), semua tabel lewat migration, `.env.example` tersedia.
 - README berisi cara menjalankan tiap stack dan keputusan teknis.
 - Docker Compose menjalankan seluruh stack.
 
@@ -86,7 +86,7 @@ Jangan menambah folder atau layer tanpa kebutuhan nyata.
   Query, form library, zod, state manager, date library, icon package, auth library.
 - Bun satu-satunya package manager frontend; hanya `bun.lock` yang di-commit.
 
-## Database (MariaDB)
+## Database (PostgreSQL 17)
 
 - Source of truth data permanen: users, roles, permissions, role_permission, posts,
   personal_access_tokens (Sanctum, `uuidMorphs`).
@@ -109,7 +109,7 @@ Jangan menambah folder atau layer tanpa kebutuhan nyata.
 
 - Tidak ada tabel `sessions`, `cache`, `jobs`.
 - Kegagalan Redis tidak boleh menjadi authorization bypass (cek permission → 503). Cache post
-  boleh fallback ke MariaDB.
+  boleh fallback ke PostgreSQL.
 
 ## Hindari N+1 (wajib)
 
@@ -118,7 +118,9 @@ Jangan menambah folder atau layer tanpa kebutuhan nyata.
 - Request terautentikasi: tepat 2 query Sanctum (token berdasarkan id, lalu user); role dan
   permission dari cache Redis (`RoleAccess`); `last_used_at` tidak ditulis (`sanctum.last_used_at=false`).
 - Hitungan relasi memakai `withCount` (subquery), bukan loop.
-- Verifikasi jumlah query (general log MariaDB / `LOG_QUERIES=true`) sebelum menyatakan selesai.
+- Verifikasi jumlah query (`log_statement = 'all'` PostgreSQL / `LOG_QUERIES=true`) sebelum menyatakan selesai.
+- PostgreSQL: pencarian pakai `whereLike` (ILIKE, tidak peka huruf besar/kecil), urut judul pakai
+  `lower(title)`, email selalu disimpan huruf kecil; id dari input wajib divalidasi `uuid` dulu.
 
 ## Authentication dan akun
 
@@ -149,7 +151,6 @@ Jangan menambah folder atau layer tanpa kebutuhan nyata.
 | Permission | member | admin |
 | --- | :---: | :---: |
 | `posts.view`, `posts.create`, `posts.update.own`, `posts.delete.own` | ✓ | ✓ |
-| `posts.delete.any` (moderasi) | | ✓ |
 | `users.view`, `users.delete` | | ✓ |
 | `roles.manage` (menu Role dan Permission, ganti role user) | | ✓ |
 
@@ -268,7 +269,7 @@ timeline per adegan (masuk/daftar/lupa sandi) menentukan kapan tiap elemen muncu
 
 ## Docker dan deploy
 
-- `compose.yaml`: MariaDB 11.8, Redis 7.4, backend (php-fpm), frontend (Node standalone),
+- `compose.yaml`: PostgreSQL 17, Redis 7.4, backend (php-fpm), frontend (Node standalone),
   Caddy; Mailpit hanya di profile `local`. Semua service punya healthcheck dan batas
   `mem_limit`, `cpus`, `pids_limit`, serta `no-new-privileges`. Hanya Caddy yang dipublish.
 - Backend menjalankan `migrate` + `db:seed` (idempotent) saat start bila `RUN_MIGRATIONS=true`.
@@ -287,7 +288,7 @@ timeline per adegan (masuk/daftar/lupa sandi) menentukan kapan tiap elemen muncu
 
 ## Verification
 
-- Verifikasi pada stack yang benar-benar berjalan (MariaDB, Redis, Mailpit nyata), bukan
+- Verifikasi pada stack yang benar-benar berjalan (PostgreSQL, Redis, Mailpit nyata), bukan
   mock. `scripts/smoke_test.py` menguji alur akun, CRUD, otorisasi, upload, cache, jumlah
   query, Redis, rate limit, dan halaman publik.
 - UI diuji di browser nyata (desktop dan 375 px, light dan dark): validasi, upload, modal,

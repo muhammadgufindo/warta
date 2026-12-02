@@ -8,10 +8,10 @@ COPY . .
 RUN composer dump-autoload --no-dev --classmap-authoritative --no-scripts
 
 FROM php:8.4-fpm-alpine AS runtime
-RUN apk add --no-cache libwebp libjpeg-turbo libpng \
-    && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS libwebp-dev libjpeg-turbo-dev libpng-dev zlib-dev \
+RUN apk add --no-cache libwebp libjpeg-turbo libpng libpq \
+    && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS libwebp-dev libjpeg-turbo-dev libpng-dev zlib-dev postgresql-dev \
     && docker-php-ext-configure gd --with-webp --with-jpeg \
-    && docker-php-ext-install -j"$(nproc)" pdo_mysql opcache gd \
+    && docker-php-ext-install -j"$(nproc)" pdo_pgsql opcache gd \
     && pecl install redis \
     && docker-php-ext-enable redis \
     && apk del .build-deps \

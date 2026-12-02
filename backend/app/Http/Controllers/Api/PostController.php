@@ -204,8 +204,6 @@ class PostController extends Controller
         PostCache::flush();
         Audit::record('post', 'deleted', target: ['type' => 'post', 'id' => $model->id], metadata: [
             'imagesDeleted' => count($images),
-            // Admins may delete other people's posts (moderation).
-            'moderation' => $model->user_id !== $request->user()->id,
         ]);
 
         return response()->json(['message' => 'Post deleted.']);

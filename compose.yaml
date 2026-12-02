@@ -15,27 +15,20 @@ x-defaults: &defaults
       max-file: "3"
 
 services:
-  mariadb:
+  postgres:
     <<: *defaults
-    image: mariadb:11.8
+    image: postgres:17-alpine
     environment:
-      MARIADB_DATABASE: warta
-      MARIADB_USER: warta
-      MARIADB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
-      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env}
-      MARIADB_AUTO_UPGRADE: "1"
-    # Small footprint: this app needs few connections and a small buffer pool.
-    command:
-      - --innodb-buffer-pool-size=96M
-      - --max-connections=40
-      - --performance-schema=OFF
-      - --skip-name-resolve
-      - --character-set-server=utf8mb4
-      - --collation-server=utf8mb4_unicode_ci
+      POSTGRES_DB: warta
+      POSTGRES_USER: warta
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8
+    # Small footprint: this app needs few connections and a small shared buffer.
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=40"]
     volumes:
-      - mariadb_data:/var/lib/mysql
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      test: ["CMD-SHELL", "pg_isready -U warta -d warta"]
       interval: 5s
       timeout: 5s
       start_period: 20s
@@ -77,9 +70,9 @@ services:
       LOG_STACK: stdout,daily
       LOG_LEVEL: info
       LOG_DAILY_DAYS: ${LOG_DAILY_DAYS:-14}
-      DB_CONNECTION: mariadb
-      DB_HOST: mariadb
-      DB_PORT: 3306
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
       DB_DATABASE: warta
       DB_USERNAME: warta
       DB_PASSWORD: ${DB_PASSWORD}
@@ -116,7 +109,7 @@ services:
       DEMO_EMAIL: ${DEMO_EMAIL:-}
       DEMO_PASSWORD: ${DEMO_PASSWORD:-}
     depends_on:
-      mariadb:
+      postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -197,7 +190,7 @@ services:
     pids_limit: 32
 
 volumes:
-  mariadb_data:
+  postgres_data:
   redis_data:
   media:
   api_logs:

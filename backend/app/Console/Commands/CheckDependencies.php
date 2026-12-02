@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Redis;
 use Throwable;
 
 /**
- * Logs whether MariaDB, Redis, and the SMTP server are reachable when the container starts
+ * Logs whether PostgreSQL, Redis, and the SMTP server are reachable when the container starts
  * (startup.dependency.connected / startup.dependency.connection_failed, as in Gazpro).
  * It only reports; startup continues either way.
  */
@@ -18,11 +18,11 @@ class CheckDependencies extends Command
 {
     protected $signature = 'warta:check-dependencies';
 
-    protected $description = 'Log the connection state of MariaDB, Redis, and SMTP';
+    protected $description = 'Log the connection state of PostgreSQL, Redis, and SMTP';
 
     public function handle(): int
     {
-        $this->check('mariadb', fn () => DB::select('select 1'));
+        $this->check('postgres', fn () => DB::select('select 1'));
         $this->check('redis', fn () => Redis::ping());
         $this->check('smtp', function () {
             $host = (string) config('mail.mailers.smtp.host');

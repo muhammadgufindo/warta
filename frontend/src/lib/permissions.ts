@@ -8,7 +8,6 @@ export const PERMISSION_GROUPS: { label: string; items: { code: string; label: s
       { code: 'posts.create', label: 'Tulis post', hint: 'Membuat post baru dan draf.' },
       { code: 'posts.update.own', label: 'Ubah post sendiri', hint: 'Hanya post milik sendiri, tidak pernah post orang lain.' },
       { code: 'posts.delete.own', label: 'Hapus post sendiri', hint: 'Menghapus post milik sendiri.' },
-      { code: 'posts.delete.any', label: 'Hapus post siapa pun', hint: 'Moderasi: menghapus post pengguna lain.' },
     ],
   },
   {

@@ -54,7 +54,6 @@ jobs:
         env:
           APP_KEY: base64:ci
           DB_PASSWORD: ci
-          DB_ROOT_PASSWORD: ci
           REDIS_PASSWORD: ci
 
   build:
