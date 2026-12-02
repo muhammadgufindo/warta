@@ -88,8 +88,8 @@ export default async function LogsPage({ searchParams }: { searchParams: Promise
         subtitle={`Log terstruktur API dan web${date ? ` · ${date} (UTC)` : ''}. Data sensitif disamarkan sejak ditulis.`}
         action={
           <div className="flex gap-2">
-            <Link href={href({})} className="btn btn-ghost border-base-300 bg-base-100">
-              <Icon name="undo" />
+            <Link href={href({})} className="group btn btn-ghost border-base-300 bg-base-100">
+              <Icon name="refresh" className="transition-transform duration-500 group-hover:rotate-180" />
               Muat ulang
             </Link>
             <a href={`/logs/export?${query.toString()}`} className="btn btn-primary" download>
